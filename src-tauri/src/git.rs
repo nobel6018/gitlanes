@@ -48,7 +48,21 @@ fn base_command<P: AsRef<OsStr>>(repo: P) -> Command {
     // 읽기 경로는 훅을 돌리지 않아 쓰기 쪽(ops/run.rs)과 달리 예외 없이 건다.
     // 이 모듈에 pathspec magic(`:(top)`, `*.rs`)을 일부러 쓰는 호출은 없다(v0.15.1 전수 확인).
     cmd.env("GIT_LITERAL_PATHSPECS", "1");
+    hide_console_window(&mut cmd);
     cmd
+}
+
+/// Windows에서 GUI 앱이 콘솔 프로그램(git)을 띄우면 호출마다 콘솔 창이 새로 뜬다.
+/// `CREATE_NO_WINDOW`로 창 없이 띄운다. stdio는 파이프라 출력 수집에는 영향이 없다.
+pub fn hide_console_window(cmd: &mut Command) {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        cmd.creation_flags(CREATE_NO_WINDOW);
+    }
+    #[cfg(not(windows))]
+    let _ = cmd;
 }
 
 /// 테스트 전용: 읽기 경로가 띄운 git 프로세스 수를 저장소 경로별로 센다.
