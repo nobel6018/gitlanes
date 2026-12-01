@@ -172,6 +172,7 @@ pub fn op_command<S: AsRef<OsStr>>(repo: &str, args: &[S]) -> Command {
     cmd.stdin(Stdio::null());
     cmd.stdout(Stdio::piped());
     cmd.stderr(Stdio::piped());
+    crate::git::hide_console_window(&mut cmd);
     cmd
 }
 
