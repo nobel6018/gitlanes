@@ -324,6 +324,63 @@ pub struct WorktreeInfo {
     pub is_main: bool,
     /// 디렉토리가 사라져 prune 대상이면 true
     pub is_prunable: bool,
+    /// `git worktree lock`으로 잠겼으면 true. 잠긴 워크트리는 --force 두 번 없이는 지울 수 없다
+    pub is_locked: bool,
+}
+
+/// `find_merged_branches`가 후보로 고른 근거 (v0.25).
+/// @see docs/decisions.md#머지된-브랜치-정리
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum MergedReason {
+    /// tip이 기준 브랜치에 이미 들어 있다. 머지된 브랜치와 커밋 없이 만든 브랜치가 같이 걸린다
+    InBase,
+    /// 브랜치 전체 변경과 같은 커밋이 기준 브랜치에 있다
+    Squashed,
+    /// upstream이 원격에서 지워졌지만 머지 근거는 없다. 지우면 커밋을 잃을 수 있다
+    Gone,
+    /// 워크트리 폴더가 사라졌다. 기록만 걷어내고 브랜치는 건드리지 않는다
+    Missing,
+}
+
+/// 후보를 지울 수 없는 이유 (v0.25)
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum CleanBlock {
+    /// 워크트리에 커밋하지 않은 변경이나 untracked 파일이 있다
+    Dirty,
+    Locked,
+}
+
+/// 정리 후보 하나. 브랜치와 그 브랜치를 체크아웃한 워크트리를 한 항목으로 묶는다
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MergedItem {
+    /// 브랜치 없이 워크트리만 지우는 항목(detached, 폴더 사라짐)이면 None
+    pub branch: Option<String>,
+    /// 브랜치 tip. 브랜치가 없으면 워크트리 HEAD. 정리할 때 그대로 돌려보내 움직였는지 확인한다
+    pub sha: String,
+    pub reason: MergedReason,
+    pub worktree: Option<String>,
+    pub blocked: Option<CleanBlock>,
+}
+
+/// `find_merged_branches` 응답
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MergedScan {
+    /// 비교한 기준 브랜치("origin/main"). 못 찾으면 None이고 items는 비어 있다
+    pub base: Option<String>,
+    pub items: Vec<MergedItem>,
+}
+
+/// `git_clean_merged` 인자 하나. MergedItem에서 그대로 옮긴다
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CleanTarget {
+    pub branch: Option<String>,
+    pub sha: String,
+    pub worktree: Option<String>,
 }
 
 /// `git_rebase_interactive`의 todo 한 줄.
@@ -1036,6 +1093,7 @@ mod wire_tests {
             head: "abc".to_string(),
             is_main: true,
             is_prunable: false,
+            is_locked: false,
         })
         .unwrap();
         assert_eq!(json["isMain"], true);

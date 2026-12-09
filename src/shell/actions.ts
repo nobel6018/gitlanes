@@ -8,6 +8,7 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import type {
   AddSubmoduleOptions,
+  CleanTarget,
   CommitOptions,
   DiscardArea,
   OpResult,
@@ -128,6 +129,11 @@ export interface RepoActions {
   setRemoteUrl(name: string, url: string): Promise<void>;
   addWorktree(dir: string, branch: string, createBranch: boolean): Promise<void>;
   removeWorktree(dir: string, force: boolean): Promise<void>;
+  /**
+   * 머지된 브랜치와 워크트리 정리 (v0.25). 고르는 다이얼로그가 확인을 겸해 확인창을 따로 띄우지 않는다.
+   * 지운 브랜치는 Undo로 되살리고, 걷어낸 워크트리 폴더는 되살리지 않는다
+   */
+  cleanMerged(targets: CleanTarget[]): Promise<void>;
   // 충돌
   resolveWith(file: string, side: "ours" | "theirs"): Promise<void>;
   markResolved(files: string[]): Promise<void>;
@@ -369,6 +375,18 @@ interface RunSpec {
 
 /** 확인창 undo 줄. discard 계열은 v0.24부터 되돌릴 수 있다 */
 const DISCARD_UNDO_NOTE = `Undo (${kbd("Mod+Z")}) brings them back while this repository stays open, as long as the files do not change again first.`;
+
+/** "3 branches and 1 worktree" */
+function cleanSummary(branches: number, worktrees: number): string {
+  const parts: string[] = [];
+  if (branches > 0) {
+    parts.push(`${branches} ${branches === 1 ? "branch" : "branches"}`);
+  }
+  if (worktrees > 0) {
+    parts.push(`${worktrees} ${worktrees === 1 ? "worktree" : "worktrees"}`);
+  }
+  return parts.join(" and ");
+}
 
 export function useRepoActions(opts: UseRepoActionsOptions): RepoActions {
   const { repoPath } = opts;
@@ -1079,6 +1097,21 @@ export function useRepoActions(opts: UseRepoActionsOptions): RepoActions {
           failure: `Adding a worktree at ${dir} failed`,
           call: () => api.gitAddWorktree(path, dir, branch, createBranch),
         }),
+
+      cleanMerged: (targets) => {
+        const branches = targets.filter((target) => target.branch !== null).length;
+        const worktrees = targets.filter((target) => target.worktree !== null).length;
+        return exec({
+          success: `Cleaned ${cleanSummary(branches, worktrees)}`,
+          failure: "Some items were not cleaned",
+          noAuthHandoff: true,
+          undo:
+            branches > 0
+              ? { kind: "deleteBranch", label: `Undo clean of ${cleanSummary(branches, 0)}` }
+              : undefined,
+          call: () => api.gitCleanMerged(path, targets),
+        });
+      },
 
       removeWorktree: (dir, force) =>
         exec({

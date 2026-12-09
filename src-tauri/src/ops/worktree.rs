@@ -28,8 +28,8 @@ pub fn list_worktrees(path: String) -> Result<Vec<WorktreeInfo>, String> {
 /// `worktree list --porcelain`은 빈 줄로 구분된 레코드를 낸다.
 ///
 /// 한 레코드는 `worktree <path>`로 시작하고 `HEAD`, `branch`, `detached`, `bare`,
-/// `prunable`이 뒤따른다. 값이 없는 키(`detached`)는 키만 온다.
-fn parse_worktrees(raw: &str) -> Vec<WorktreeInfo> {
+/// `prunable`, `locked`가 뒤따른다. 값이 없는 키(`detached`)는 키만 온다.
+pub(super) fn parse_worktrees(raw: &str) -> Vec<WorktreeInfo> {
     let mut entries = Vec::new();
     let mut current: Option<WorktreeInfo> = None;
 
@@ -58,6 +58,7 @@ fn parse_worktrees(raw: &str) -> Vec<WorktreeInfo> {
                     head: String::new(),
                     is_main: false,
                     is_prunable: false,
+                    is_locked: false,
                 });
             }
             "HEAD" => {
@@ -78,6 +79,11 @@ fn parse_worktrees(raw: &str) -> Vec<WorktreeInfo> {
             "prunable" => {
                 if let Some(entry) = current.as_mut() {
                     entry.is_prunable = true;
+                }
+            }
+            "locked" => {
+                if let Some(entry) = current.as_mut() {
+                    entry.is_locked = true;
                 }
             }
             _ => {}

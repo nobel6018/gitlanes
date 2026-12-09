@@ -55,6 +55,7 @@ export type SidebarDialogKind =
   | "removeRemote"
   | "addWorktree"
   | "removeWorktree"
+  | "cleanMerged"
   | "addSubmodule";
 
 /**
@@ -65,7 +66,7 @@ export type SidebarDialogKind =
  *  - deleteTag / deleteTagOnRemote: 태그 이름
  *  - stashDrop / stashBranch: "stash@{0}" 형태 ref. 그 행의 StashInfo.sha를 세 번째 인자로 함께
  *    넘긴다 (v0.16). 셸이 command에 실어 Rust가 번호 밀림을 잡는다
- *  - addRemote / stashPush / addWorktree / addSubmodule: null
+ *  - addRemote / stashPush / addWorktree / addSubmodule / cleanMerged: null
  *  - editRemoteUrl / renameRemote / removeRemote: remote 이름
  *  - removeWorktree: 워크트리 절대 경로
  */
