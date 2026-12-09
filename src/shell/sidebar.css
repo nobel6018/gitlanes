@@ -94,10 +94,11 @@
   color: var(--fg-2);
   font-size: 13px;
   line-height: 1;
-  opacity: 0;
+  /* 마우스를 올려야 보이면 버튼이 있는지조차 모른다. 흐리게라도 늘 보이게 둔다 */
+  opacity: 0.4;
 }
 
-/* 헤더에 커서가 올라올 때만 드러낸다. 평소에는 목록이 조용해야 한다 */
+/* 평소에는 흐리게 두어 목록을 조용히 하고, 커서가 올라오면 또렷하게 한다 */
 .sb-head-row:hover .sb-head-action,
 .sb-head-action:focus-visible {
   opacity: 1;
