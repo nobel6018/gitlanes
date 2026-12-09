@@ -673,6 +673,16 @@ export function BranchSidebar({
           emptyLabel={filtering ? "No matches" : "No local branches"}
           actionLabel={dialogAvailable ? "New branch" : undefined}
           onAction={() => onRequestDialog?.("createBranch", null)}
+          secondaryAction={
+            dialogAvailable
+              ? {
+                  label: "Clean merged branches…",
+                  glyph: "\u2702",
+                  disabled: actions === undefined || actions.busy,
+                  onAction: () => onRequestDialog?.("cleanMerged", null),
+                }
+              : undefined
+          }
           onToggle={() => toggle("local", rawCollapsed("local"))}
         >
           {renderNodes(localTree, 0, false)}

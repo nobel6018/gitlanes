@@ -48,6 +48,7 @@ import {
   getSubmodules,
   listRefs,
   listRemotes,
+  findMergedBranches,
   listWorktrees,
   loadGraph,
   openRepo,
@@ -63,6 +64,7 @@ import { CommitDetailPanel } from "./CommitDetailPanel";
 import {
   AddSubmoduleDialog,
   AddWorktreeDialog,
+  CleanMergedDialog,
   CreateBranchDialog,
   CreateTagDialog,
   MergeOptionsDialog,
@@ -375,6 +377,7 @@ type DialogState =
   | { kind: "setUpstream"; branch: string }
   | { kind: "remote"; remote: { name: string; url: string } | null }
   | { kind: "addWorktree" }
+  | { kind: "cleanMerged" }
   | { kind: "addSubmodule" }
   | { kind: "stash" }
   | { kind: "stashBranch"; ref: string; sha: string | null };
@@ -1777,6 +1780,9 @@ export function RepoWorkspace({
           return;
         case "addSubmodule":
           setDialog({ kind: "addSubmodule" });
+          return;
+        case "cleanMerged":
+          setDialog({ kind: "cleanMerged" });
           return;
         case "removeWorktree":
           if (target !== null) {
@@ -4008,6 +4014,17 @@ export function RepoWorkspace({
         onSubmit={(dir, branch, createBranch) => {
           closeDialog();
           fire(actions.addWorktree(dir, branch, createBranch));
+        }}
+      />
+
+      <CleanMergedDialog
+        open={dialog?.kind === "cleanMerged"}
+        onClose={closeDialog}
+        onScan={() => findMergedBranches(repo?.path ?? "")}
+        onFetch={() => actions.fetch({ prune: true })}
+        onSubmit={(targets) => {
+          closeDialog();
+          fire(actions.cleanMerged(targets));
         }}
       />
 

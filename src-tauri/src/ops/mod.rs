@@ -20,6 +20,7 @@
 //! @see CONTRACTS.md
 
 pub mod branch;
+pub mod clean_merged;
 pub mod commit;
 pub mod conflict;
 pub mod discard_undo;

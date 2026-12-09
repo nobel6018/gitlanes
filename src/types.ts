@@ -323,6 +323,51 @@ export interface WorktreeInfo {
   isMain: boolean;
   /** 경로가 사라졌으면 true (prune 대상) */
   isPrunable: boolean;
+  /** git worktree lock으로 잠겼으면 true (v0.25) */
+  isLocked: boolean;
+}
+
+/**
+ * 정리 후보로 고른 근거 (v0.25). @see docs/decisions.md#머지된-브랜치-정리
+ *  - inBase: tip이 기준 브랜치에 이미 있다. 커밋 없이 만든 브랜치도 여기 걸린다
+ *  - squashed: 브랜치 전체 변경과 같은 커밋이 기준 브랜치에 있다
+ *  - gone: upstream이 원격에서 지워졌지만 머지 근거는 없다. 지우면 커밋을 잃을 수 있다
+ *  - missing: 워크트리 폴더가 사라졌다. 기록만 걷어내고 브랜치는 남긴다
+ */
+export type MergedReason = "inBase" | "squashed" | "gone" | "missing";
+
+/**
+ * 후보를 지울 수 없는 이유 (v0.25)
+ *  - dirty: 커밋하지 않은 변경이나 untracked 파일
+ *  - busy: rebase, bisect, merge, cherry-pick, revert 진행 중
+ *  - submodules: 초기화된 서브모듈이 있어 git이 제거를 거절한다
+ *  - unreachable: 폴더가 사라진 detached 워크트리의 HEAD가 어느 브랜치, 태그, 원격에도 없다
+ */
+export type CleanBlock = "dirty" | "locked" | "busy" | "submodules" | "unreachable";
+
+/** Tauri command: find_merged_branches(path)의 항목. 브랜치와 그 워크트리를 한 항목으로 묶는다 */
+export interface MergedItem {
+  /** 워크트리만 지우는 항목(detached, 폴더 사라짐)이면 null */
+  branch: string | null;
+  /** 브랜치 tip, 브랜치가 없으면 워크트리 HEAD. 정리할 때 그대로 돌려보낸다 */
+  sha: string;
+  reason: MergedReason;
+  worktree: string | null;
+  blocked: CleanBlock | null;
+}
+
+/** Tauri command: find_merged_branches(path) */
+export interface MergedScan {
+  /** 비교한 기준 브랜치("origin/main"). 못 찾으면 null이고 items는 비어 있다 */
+  base: string | null;
+  items: MergedItem[];
+}
+
+/** git_clean_merged 인자 하나. MergedItem에서 그대로 옮긴다 */
+export interface CleanTarget {
+  branch: string | null;
+  sha: string;
+  worktree: string | null;
 }
 
 export type RebaseAction = "pick" | "reword" | "edit" | "squash" | "fixup" | "drop";
@@ -441,6 +486,12 @@ export interface CommitOptions {
 //   list_worktrees(path) -> WorktreeInfo[]
 //   git_add_worktree(path, dir: string, branch: string, createBranch: boolean)
 //   git_remove_worktree(path, dir: string, force: boolean)
+//
+// [머지된 브랜치 정리] (v0.25)
+//   find_merged_branches(path) -> MergedScan
+//   git_clean_merged(path, targets: CleanTarget[]) -> OpResult
+//       // 항목마다 sha를 다시 확인해 움직인 것은 건너뛴다. 워크트리는 --force 없이 먼저 걷어낸다.
+//       // 하나가 실패해도 나머지는 계속하고, 실패한 항목을 stderr에 줄마다 적는다
 //
 // [패치]
 //   git_create_patch(path, shas: string[], outDir: string) -> OpResult  // format-patch

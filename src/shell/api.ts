@@ -2,6 +2,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import type {
   AddSubmoduleOptions,
+  CleanTarget,
   CommitTemplate,
   BlameResult,
   CommitDetails,
@@ -11,6 +12,7 @@ import type {
   DiscardArea,
   FileHistoryEntry,
   GraphData,
+  MergedScan,
   OpResult,
   PendingKind,
   PullMode,
@@ -511,6 +513,16 @@ export function gitAddWorktree(
 
 export function gitRemoveWorktree(path: string, dir: string, force: boolean): Promise<OpResult> {
   return invoke<OpResult>("git_remove_worktree", { path, dir, force });
+}
+
+// ── 머지된 브랜치 정리 (v0.25) ─────────────────────────────
+
+export function findMergedBranches(path: string): Promise<MergedScan> {
+  return invoke<MergedScan>("find_merged_branches", { path });
+}
+
+export function gitCleanMerged(path: string, targets: CleanTarget[]): Promise<OpResult> {
+  return invoke<OpResult>("git_clean_merged", { path, targets });
 }
 
 // ── 패치 ───────────────────────────────────────────────────

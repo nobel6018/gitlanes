@@ -148,6 +148,9 @@ pub fn run() {
         ops::worktree::list_worktrees,
         ops::worktree::git_add_worktree,
         ops::worktree::git_remove_worktree,
+        // 머지된 브랜치 정리 (v0.25)
+        ops::clean_merged::find_merged_branches,
+        ops::clean_merged::git_clean_merged,
         // 패치
         ops::stage::git_create_patch,
         ops::stage::git_apply_patch_file,

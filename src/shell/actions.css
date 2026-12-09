@@ -887,3 +887,32 @@
 .toast-run:hover {
   background: var(--hover-bg);
 }
+
+/* 머지된 브랜치 정리 (v0.25) */
+.dlg-clean-list {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  max-height: 46vh;
+  overflow-y: auto;
+  border-top: 1px solid var(--border-0);
+}
+
+.dlg-clean-item {
+  padding: 2px 0 6px;
+  border-bottom: 1px solid var(--border-0);
+}
+
+.dlg-clean-name {
+  font-family: var(--font-mono);
+}
+
+.dlg-clean-item.warn .dlg-check-note:first-of-type,
+.dlg-clean-blocked {
+  color: var(--deleted);
+}
+
+.dlg-check.disabled {
+  cursor: default;
+  opacity: 0.6;
+}

@@ -126,3 +126,45 @@ discard한 뒤 같은 파일을 다시 고쳤다면, 되살리는 순간 그 수
 
 `src-tauri/src/ops/discard_undo.rs` 테스트 10개입니다. 특히 `discard_뒤에_파일을_고쳤으면_되돌리지_않는다`와 `스냅샷은_실제_인덱스를_건드리지_않는다`가 위 두 규칙을 지킵니다.
 
+## 머지된 브랜치 정리
+
+**결정**: v0.25의 "Clean merged branches"는 머지 근거를 세 가지로 나눠 보여 주고 사용자가 골라 지우게 합니다. `git branch --merged`나 upstream `[gone]` 하나만 보지 않습니다.
+
+**날짜**: 2026-12-09
+
+| 근거 | 판별 | 코드 |
+|---|---|---|
+| inBase | `git branch --merged <base>` | `src-tauri/src/ops/clean_merged.rs` `find_merged_branches` |
+| squashed | merge-base부터 tip까지 diff의 `patch-id --stable`이 기준 브랜치 커밋 하나와 같음 | `squashed_tips` |
+| gone | `%(upstream:track)`이 `[gone]` | `find_merged_branches` |
+
+### 왜 `[gone]` 하나로는 안 되는가
+
+실제 저장소(브랜치 25개)에서 재 보니 `[gone]`은 1개만 잡았습니다. 브랜치 대부분이 upstream 없이 push되거나 upstream이 `origin/main`으로 잡혀 있었습니다. 같은 저장소에서 inBase가 15개, squashed가 3개를 잡았습니다. PR을 squash로 머지하는 저장소에서는 `--merged`도 squash된 브랜치를 못 잡습니다.
+
+### gone은 기본으로 고르지 않는다
+
+upstream이 지워졌다는 것은 PR이 닫혔다는 뜻일 수도 있습니다. 머지 근거가 없으니 목록에는 보이되 체크하지 않고, 커밋을 잃을 수 있다고 적습니다.
+
+### squash 판별의 한계
+
+- 리뷰 반영으로 squash 커밋 내용이 브랜치 diff와 달라지면 놓칩니다
+- 일치한 기준 커밋이 그 브랜치의 merge-base보다 뒤에 있을 때만 squash로 봅니다. 앞에 있는 커밋과 같다는 것은 머지 근거가 아닙니다. 기능을 넣었다 되돌린 뒤 다시 올리는 브랜치가 여기 걸렸습니다
+- 브랜치가 갈라진 뒤 기준 브랜치에 똑같은 변경이 따로 들어갔다가 되돌려지면 squash로 잘못 봅니다. 이때도 같은 diff가 기준 브랜치 히스토리에 남아 있고, 지운 브랜치는 Undo로 되살립니다
+- 기준 브랜치는 가장 오래된 merge-base 이후 2,000개 커밋까지만 읽습니다
+- 가장 오래된 merge-base를 커밋 시각으로 고르면 같은 초에 만든 커밋에서 틀립니다. `merge-base --octopus`로 고릅니다
+- 임시 커밋을 만드는 `commit-tree` + `git cherry` 방식은 쓰지 않았습니다. 판별이 저장소에 객체를 남기면 안 됩니다
+
+### inBase는 "새 커밋 없음"이다
+
+방금 만든 빈 브랜치도 inBase로 잡힙니다. 지워도 커밋은 잃지 않으니 후보에 두되, 화면에는 "머지됨"이 아니라 "No commits beyond <base>"로 씁니다.
+
+### 지우는 방법
+
+- 워크트리는 `--force` 없이 걷어냅니다. 그래도 git에만 맡기지 않습니다. `status.showUntrackedFiles=no`면 git이 untracked 파일째 지웁니다. 그래서 고를 때와 지우기 직전에 `status --untracked-files=normal --ignore-submodules=none`으로 직접 봅니다
+- 이렇게 막습니다: 변경이나 untracked가 있음(dirty), 잠김(locked), rebase, bisect, merge 진행 중(busy), 초기화된 서브모듈(submodules, git이 늘 거절), 폴더가 사라진 detached 워크트리의 HEAD가 어느 ref에도 없음(unreachable, 기록을 걷어내면 커밋이 고아가 됨)
+- rebase나 bisect 중인 워크트리는 HEAD가 detached라 porcelain에 브랜치가 없습니다. git 디렉토리의 `rebase-merge/head-name`, `BISECT_START`에서 브랜치를 읽어 그 브랜치를 체크아웃된 것으로 봅니다
+- 브랜치는 `update-ref -d <ref> <sha>`로 지웁니다. 목록을 띄운 뒤 다른 창이나 에이전트가 커밋을 올렸으면 git이 거절합니다. squash된 브랜치는 `git branch -d`가 거절하므로 이 방법이 필요합니다
+- 지운 브랜치는 ref 스냅샷 Undo로 되살립니다. 일부 항목이 실패해도 ref가 바뀌었으면 Undo를 남깁니다(`RunSpec.undo.keepOnFailure`). `update-ref -d`는 브랜치 reflog까지 지워서, Undo가 없으면 squash된 브랜치의 커밋은 `git fsck`로만 찾습니다
+- 워크트리 폴더는 되살리지 않습니다
+- "Select all merged"는 gone을 고르지 않습니다. gone은 하나씩 직접 고릅니다

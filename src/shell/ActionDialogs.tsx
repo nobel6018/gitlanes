@@ -1,10 +1,18 @@
 // 쓰기 작업 폼 다이얼로그 모음. 계약: CONTRACTS.md v0.18 ui-actions.
 // 전부 DialogFrame 위에 얹어 Esc / 바깥 클릭 / × 로 닫히고 Enter로 확정한다.
 // 실제 git 호출은 ui-hub의 RepoActions가 하고, 여기서는 값만 모아 onSubmit으로 넘긴다.
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import type { AddSubmoduleOptions } from "../types";
+import type {
+  AddSubmoduleOptions,
+  CleanBlock,
+  CleanTarget,
+  MergedItem,
+  MergedScan,
+} from "../types";
 import { DialogFrame } from "./Dialogs";
+import { basename } from "./format";
+import { kbd } from "./shortcuts";
 import { pathAfterUrlChange, submoduleAddProblem } from "./submoduleAdd";
 import "./actions.css";
 
@@ -852,6 +860,232 @@ export function AddWorktreeDialog({
         label="Create new branch"
         note="A branch already checked out in another worktree cannot be checked out again."
       />
+    </DialogFrame>
+  );
+}
+
+// ── 9-2. 머지된 브랜치 정리 (v0.25) ────────────────────────────
+
+export interface CleanMergedDialogProps {
+  open: boolean;
+  onClose: () => void;
+  /** find_merged_branches. 열 때와 다시 찾기에서 부른다 */
+  onScan: () => Promise<MergedScan>;
+  /** fetch --prune. 끝나면 다시 찾는다. 실패 알림은 액션 계층이 한다 */
+  onFetch: () => Promise<void>;
+  onSubmit: (targets: CleanTarget[]) => void;
+}
+
+/** 항목 키. 브랜치가 없는 항목은 워크트리 경로로 가른다 */
+function cleanKey(item: MergedItem): string {
+  return item.branch ?? `worktree:${item.worktree ?? item.sha}`;
+}
+
+/** 열자마자 골라 둘 항목. upstream만 사라진 브랜치는 머지 근거가 없어 사용자가 직접 고른다 */
+function checkedByDefault(item: MergedItem): boolean {
+  return item.blocked === null && item.reason !== "gone";
+}
+
+function reasonText(item: MergedItem, base: string): string {
+  switch (item.reason) {
+    case "inBase":
+      return item.branch === null ? `HEAD is already in ${base}` : `No commits beyond ${base}`;
+    case "squashed":
+      return `Squash-merged into ${base}`;
+    case "gone":
+      return `Deleted on the remote, but not merged into ${base}. Its commits may be lost.`;
+    case "missing":
+      return "The worktree folder is gone. Only its record is removed.";
+  }
+}
+
+const BLOCK_TEXT: Record<CleanBlock, string> = {
+  dirty: "The worktree has uncommitted or untracked files. Commit or discard them first.",
+  locked: "The worktree is locked. Unlock it with git worktree unlock first.",
+  busy: "A rebase, bisect or merge is in progress in the worktree.",
+  submodules: "The worktree has initialized submodules. Git refuses to remove it.",
+  unreachable:
+    "The folder is gone and its HEAD is on no branch, tag or remote. Removing the record orphans those commits.",
+};
+
+export function CleanMergedDialog({
+  open,
+  onClose,
+  onScan,
+  onFetch,
+  onSubmit,
+}: CleanMergedDialogProps) {
+  const [scan, setScan] = useState<MergedScan | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  // 다시 찾기(fetch 포함)는 느리다. 닫았다 열거나 다시 누르면 앞 요청의 결과는 버린다
+  const generation = useRef(0);
+
+  const load = (before?: () => Promise<void>) => {
+    const mine = ++generation.current;
+    const current = () => generation.current === mine;
+    setLoading(true);
+    setError(null);
+    void (before ?? (() => Promise.resolve()))()
+      .catch(() => {
+        // fetch 실패는 액션 계층이 토스트로 알렸다. 지금 있는 ref로라도 다시 찾는다
+      })
+      .then(onScan)
+      .then((next) => {
+        if (current()) {
+          setScan(next);
+          setPicked(new Set(next.items.filter(checkedByDefault).map(cleanKey)));
+        }
+      })
+      .catch((err: unknown) => {
+        if (current()) {
+          setScan(null);
+          setPicked(new Set());
+          setError(err instanceof Error ? err.message : String(err));
+        }
+      })
+      .finally(() => {
+        if (current()) {
+          setLoading(false);
+        }
+      });
+  };
+
+  useResetOnOpen(open, () => {
+    setScan(null);
+    setPicked(new Set());
+    load();
+  });
+
+  const items = scan?.items ?? [];
+  const selectable = items.filter((item) => item.blocked === null);
+  const chosen = selectable.filter((item) => picked.has(cleanKey(item)));
+  // 머지 근거가 없는 gone은 전체 선택에 넣지 않는다. 하나씩 직접 고른다
+  const merged = selectable.filter(checkedByDefault);
+  const allPicked = merged.length > 0 && merged.every((item) => picked.has(cleanKey(item)));
+
+  const toggle = (key: string, on: boolean) => {
+    setPicked((prev) => {
+      const next = new Set(prev);
+      if (on) {
+        next.add(key);
+      } else {
+        next.delete(key);
+      }
+      return next;
+    });
+  };
+
+  const branchCount = chosen.filter((item) => item.branch !== null).length;
+  const worktreeCount = chosen.filter((item) => item.worktree !== null).length;
+
+  return (
+    <DialogFrame
+      open={open}
+      title="Clean merged branches"
+      onClose={onClose}
+      onSubmit={() =>
+        onSubmit(
+          chosen.map((item) => ({ branch: item.branch, sha: item.sha, worktree: item.worktree })),
+        )
+      }
+      submitLabel={chosen.length === 0 ? "Delete" : `Delete ${chosen.length}`}
+      blocked={loading || error !== null || chosen.length === 0}
+      danger
+      wide
+      aside={
+        <button
+          type="button"
+          className="dlg-btn"
+          disabled={loading}
+          title="git fetch --prune, then search again"
+          onClick={() => load(onFetch)}
+        >
+          Fetch and rescan
+        </button>
+      }
+    >
+      {error !== null ? (
+        <div className="dlg-note">{error}</div>
+      ) : scan === null ? (
+        <div className="dlg-note">Looking for merged branches…</div>
+      ) : scan.base === null ? (
+        <div className="dlg-note">
+          No base branch found. GitLanes compares with origin/HEAD, then origin/main, origin/master,
+          main or master.
+        </div>
+      ) : (
+        <>
+          <div className="dlg-note">
+            Compared with {scan.base} as of the last fetch. The current branch, {scan.base} and
+            branches checked out in the main or this worktree are never listed.
+          </div>
+          {items.length === 0 ? (
+            <div className="dlg-note">Nothing to clean.</div>
+          ) : (
+            <>
+              <Check
+                checked={allPicked}
+                onChange={(on) =>
+                  setPicked((prev) => {
+                    const next = new Set(prev);
+                    for (const item of merged) {
+                      if (on) {
+                        next.add(cleanKey(item));
+                      } else {
+                        next.delete(cleanKey(item));
+                      }
+                    }
+                    return next;
+                  })
+                }
+                label={`Select all merged (${merged.length})`}
+              />
+              <ul className="dlg-clean-list">
+                {items.map((item) => {
+                  const key = cleanKey(item);
+                  const blocked = item.blocked !== null;
+                  return (
+                    <li
+                      key={key}
+                      className={item.reason === "gone" ? "dlg-clean-item warn" : "dlg-clean-item"}
+                    >
+                      <label className={blocked ? "dlg-check disabled" : "dlg-check"}>
+                        <input
+                          type="checkbox"
+                          disabled={blocked}
+                          checked={!blocked && picked.has(key)}
+                          onChange={(e) => toggle(key, e.target.checked)}
+                        />
+                        <span>
+                          <span className="dlg-clean-name">
+                            {item.branch ?? basename(item.worktree ?? "")}
+                          </span>
+                          <span className="dlg-check-note">{reasonText(item, scan.base!)}</span>
+                          {item.worktree !== null && (
+                            <span className="dlg-check-note">Worktree {item.worktree}</span>
+                          )}
+                          {item.blocked !== null && (
+                            <span className="dlg-check-note dlg-clean-blocked">
+                              {BLOCK_TEXT[item.blocked]}
+                            </span>
+                          )}
+                        </span>
+                      </label>
+                    </li>
+                  );
+                })}
+              </ul>
+              <div className="dlg-note">
+                {branchCount > 0 && `Undo (${kbd("Mod+Z")}) brings deleted branches back. `}
+                {worktreeCount > 0 &&
+                  "Removed worktree folders are deleted from disk, ignored files such as node_modules included."}
+              </div>
+            </>
+          )}
+        </>
+      )}
     </DialogFrame>
   );
 }

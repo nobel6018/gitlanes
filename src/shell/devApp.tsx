@@ -7,6 +7,8 @@ import App from "../App";
 import { whenFontsReady } from "../fonts";
 import { makeMockGraph } from "../graph";
 import type {
+  CleanTarget,
+  MergedItem,
   AddSubmoduleOptions,
   BlameHunk,
   BlameResult,
@@ -1085,6 +1087,7 @@ function changesRefs(cmd: string, payload: unknown): boolean {
     case "git_checkout":
     case "git_create_branch":
     case "git_delete_branch":
+    case "git_clean_merged":
     case "git_rename_branch":
     case "git_fetch":
     case "git_pull":
@@ -1193,13 +1196,60 @@ const remoteStore: RemoteInfo[] = [
 ];
 
 const worktreeStore: WorktreeInfo[] = [
-  { path: MOCK_PATH, branch: "main", head: REPO.headSha, isMain: true, isPrunable: false },
+  {
+    path: MOCK_PATH,
+    branch: "main",
+    head: REPO.headSha,
+    isMain: true,
+    isPrunable: false,
+    isLocked: false,
+  },
   {
     path: "/mock/awesome-project-hotfix",
     branch: "fix/lane-color-reuse",
     head: fakeSha("wt-1"),
     isMain: false,
     isPrunable: false,
+    isLocked: false,
+  },
+];
+
+/** find_merged_branches 목업 (v0.25). 근거와 막힘 사유를 하나씩 다 보이게 둔다 */
+const mergedStore: MergedItem[] = [
+  {
+    branch: "feat/old-sidebar",
+    sha: fakeSha("m-1"),
+    reason: "inBase",
+    worktree: null,
+    blocked: null,
+  },
+  {
+    branch: "fix/lane-color-reuse",
+    sha: fakeSha("wt-1"),
+    reason: "squashed",
+    worktree: "/mock/awesome-project-hotfix",
+    blocked: null,
+  },
+  {
+    branch: "feat/abandoned-idea",
+    sha: fakeSha("m-3"),
+    reason: "gone",
+    worktree: null,
+    blocked: null,
+  },
+  {
+    branch: "feat/dirty-worktree",
+    sha: fakeSha("m-4"),
+    reason: "inBase",
+    worktree: "/mock/awesome-project-dirty",
+    blocked: "dirty",
+  },
+  {
+    branch: null,
+    sha: fakeSha("m-5"),
+    reason: "missing",
+    worktree: "/mock/deleted-folder",
+    blocked: null,
   },
 ];
 
@@ -2031,8 +2081,31 @@ function handleWrite(cmd: string, payload: unknown): OpResult | null {
         head: fakeSha(dir),
         isMain: false,
         isPrunable: false,
+    isLocked: false,
       });
       return ok(command);
+    }
+
+    case "git_clean_merged": {
+      const targets = (readArg(payload, "targets") ?? []) as CleanTarget[];
+      if (shouldFail(cmd)) {
+        const name = targets[0]?.branch ?? "item";
+        return fail([], `${name}: skipped, the branch moved or no longer exists`);
+      }
+      for (const target of targets) {
+        const index = mergedStore.findIndex(
+          (item) => item.branch === target.branch && item.worktree === target.worktree,
+        );
+        if (index >= 0) {
+          mergedStore.splice(index, 1);
+        }
+        const tree = worktreeStore.findIndex((entry) => entry.path === target.worktree);
+        if (tree >= 0) {
+          worktreeStore.splice(tree, 1);
+        }
+      }
+      refsCache = null;
+      return ok([]);
     }
 
     case "git_remove_worktree": {
@@ -2304,6 +2377,10 @@ mockIPC(async (cmd, payload) => {
     case "list_worktrees":
       await sleep(35);
       return worktreeStore.map((tree) => ({ ...tree }));
+
+    case "find_merged_branches":
+      await sleep(120);
+      return { base: "origin/main", items: mergedStore.map((item) => ({ ...item })) };
 
     case "get_rebase_steps": {
       // 실제 Rust는 `git rev-list --reverse --first-parent base..HEAD`에 가깝다. 목업은 이미 만든
