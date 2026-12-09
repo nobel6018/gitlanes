@@ -36,12 +36,13 @@ pub fn find_merged_branches(path: String) -> Result<MergedScan, String> {
 
     let refs_args = [
         "for-each-ref",
-        "--format=%(refname:short)%09%(objectname)%09%(upstream:track)",
+        // refname:short는 같은 이름의 태그가 있으면 heads/x로 바뀐다
+        "--format=%(refname:lstrip=2)%09%(objectname)%09%(upstream:track)",
         "refs/heads",
     ];
     let merged_args = [
         "branch",
-        "--format=%(refname:short)",
+        "--format=%(refname:lstrip=2)",
         "--merged",
         base.as_str(),
     ];
@@ -59,11 +60,13 @@ pub fn find_merged_branches(path: String) -> Result<MergedScan, String> {
     let open = std::fs::canonicalize(&path).ok();
     let is_open = |dir: &str| open.is_some() && std::fs::canonicalize(dir).ok() == open;
 
+    let held: Vec<Held> = worktrees.iter().map(held_by).collect();
+
     // git의 첫 워크트리(본체)와 지금 연 워크트리는 지울 수 없다. 거기 체크아웃된 브랜치도 남긴다
     let mut kept: BTreeSet<String> = BTreeSet::from([default_local]);
     let mut removable: BTreeMap<String, usize> = BTreeMap::new();
     for (index, worktree) in worktrees.iter().enumerate() {
-        let Some(branch) = &worktree.branch else {
+        let Some(branch) = &held[index].branch else {
             continue;
         };
         if index == 0 || is_open(&worktree.path) {
@@ -113,7 +116,7 @@ pub fn find_merged_branches(path: String) -> Result<MergedScan, String> {
             sha: sha.clone(),
             reason,
             worktree: worktree.map(|w| w.path.clone()),
-            blocked: worktree.and_then(block_of),
+            blocked: worktree.and_then(|w| block_of(&path, w)),
         });
     }
 
@@ -124,7 +127,7 @@ pub fn find_merged_branches(path: String) -> Result<MergedScan, String> {
         }
         let reason = if worktree.is_prunable {
             MergedReason::Missing
-        } else if worktree.branch.is_none() && is_ancestor(&path, &worktree.head, &base) {
+        } else if held[index].branch.is_none() && is_ancestor(&path, &worktree.head, &base) {
             MergedReason::InBase
         } else {
             continue;
@@ -134,7 +137,7 @@ pub fn find_merged_branches(path: String) -> Result<MergedScan, String> {
             sha: worktree.head.clone(),
             reason,
             worktree: Some(worktree.path.clone()),
-            blocked: block_of(worktree),
+            blocked: block_of(&path, worktree),
         });
     }
 
@@ -151,8 +154,10 @@ fn resolve_base(path: &str) -> Option<String> {
         path,
         &["symbolic-ref", "-q", "--short", "refs/remotes/origin/HEAD"],
     ) {
+        // 기본 브랜치 이름을 바꾼 뒤 fetch --prune을 하면 origin/HEAD가 사라진 ref를 가리킨다
         let name = name.trim();
-        if !name.is_empty() {
+        let target = format!("refs/remotes/{name}");
+        if !name.is_empty() && git::run(path, &["rev-parse", "--verify", "-q", &target]).is_ok() {
             return Some(name.to_string());
         }
     }
@@ -171,16 +176,110 @@ fn is_ancestor(path: &str, sha: &str, base: &str) -> bool {
     !sha.is_empty() && git::run(path, &["merge-base", "--is-ancestor", sha, base]).is_ok()
 }
 
-/// 지울 수 없는 워크트리. 폴더가 사라진 워크트리는 따질 변경이 없다
-fn block_of(worktree: &WorktreeInfo) -> Option<CleanBlock> {
+/// 워크트리가 실제로 잡고 있는 브랜치와 진행 중인 작업
+struct Held {
+    branch: Option<String>,
+    /// rebase, bisect, merge, cherry-pick, revert가 진행 중이다
+    busy: bool,
+}
+
+/// rebase나 bisect 중이면 HEAD가 detached라 porcelain에 branch 줄이 없다. 그 워크트리의 git
+/// 디렉토리에서 원래 브랜치를 읽어, 진행 중인 작업의 브랜치를 지우지 않게 한다
+fn held_by(worktree: &WorktreeInfo) -> Held {
+    let mut held = Held {
+        branch: worktree.branch.clone(),
+        busy: false,
+    };
+    if worktree.is_prunable {
+        return held;
+    }
+    let Ok(git_dir) = git::run(&worktree.path, &["rev-parse", "--absolute-git-dir"]) else {
+        return held;
+    };
+    let dir = std::path::Path::new(git_dir.trim());
+    let read = |name: &str| std::fs::read_to_string(dir.join(name)).ok();
+
+    for head_name in ["rebase-merge/head-name", "rebase-apply/head-name"] {
+        if let Some(name) = read(head_name) {
+            held.busy = true;
+            if let Some(branch) = name.trim().strip_prefix("refs/heads/") {
+                held.branch = Some(branch.to_string());
+            }
+        }
+    }
+    if let Some(start) = read("BISECT_START") {
+        held.busy = true;
+        let start = start.trim();
+        let full = format!("refs/heads/{start}");
+        if git::run(&worktree.path, &["rev-parse", "--verify", "-q", &full]).is_ok() {
+            held.branch = Some(start.to_string());
+        }
+    }
+    if [
+        "MERGE_HEAD",
+        "CHERRY_PICK_HEAD",
+        "REVERT_HEAD",
+        "rebase-merge",
+        "rebase-apply",
+    ]
+    .iter()
+    .any(|name| dir.join(name).exists())
+    {
+        held.busy = true;
+    }
+    held
+}
+
+/// 지울 수 없는 워크트리. 고를 때와 지우기 직전에 같은 기준으로 본다
+fn block_of(repo: &str, worktree: &WorktreeInfo) -> Option<CleanBlock> {
     if worktree.is_locked {
         return Some(CleanBlock::Locked);
     }
     if worktree.is_prunable {
-        return None;
+        // 폴더가 사라진 detached 워크트리에서만 만든 커밋은 기록을 걷어내면 고아가 된다
+        let orphan = worktree.branch.is_none()
+            && !worktree.head.is_empty()
+            && git::run(
+                repo,
+                &[
+                    "rev-list",
+                    "-n1",
+                    &worktree.head,
+                    "--not",
+                    "--branches",
+                    "--tags",
+                    "--remotes",
+                ],
+            )
+            .map_or(true, |out| !out.trim().is_empty());
+        return orphan.then_some(CleanBlock::Unreachable);
     }
-    // untracked도 막는다. `worktree remove`가 --force 없이는 같은 기준으로 거절한다
-    match git::run(&worktree.path, &["status", "--porcelain"]) {
+    if held_by(worktree).busy {
+        return Some(CleanBlock::Busy);
+    }
+    // 초기화된 서브모듈이 있으면 git이 워크트리 제거를 늘 거절한다
+    if std::path::Path::new(&worktree.path)
+        .join(".gitmodules")
+        .exists()
+    {
+        let initialized = git::run(&worktree.path, &["submodule", "status"])
+            .map(|out| out.lines().any(|line| !line.starts_with('-')))
+            .unwrap_or(true);
+        if initialized {
+            return Some(CleanBlock::Submodules);
+        }
+    }
+    // status.showUntrackedFiles=no면 untracked를 숨기고 `worktree remove`도 그 파일을 지운다.
+    // 설정과 상관없이 직접 본다
+    match git::run(
+        &worktree.path,
+        &[
+            "status",
+            "--porcelain",
+            "--untracked-files=normal",
+            "--ignore-submodules=none",
+        ],
+    ) {
         Ok(out) if out.trim().is_empty() => None,
         _ => Some(CleanBlock::Dirty),
     }
@@ -190,11 +289,12 @@ fn block_of(worktree: &WorktreeInfo) -> Option<CleanBlock> {
 ///
 /// 브랜치 전체 diff(merge-base부터 tip까지)의 patch-id가 기준 브랜치 커밋 하나의 patch-id와
 /// 같으면 그 커밋이 squash 결과다. `git cherry`와 같은 판별을 임시 커밋 없이 한다.
-/// 리뷰 반영으로 squash 내용이 브랜치와 달라지면 놓친다. 지우면 안 되는 쪽으로는 틀리지 않는다
+/// 리뷰 반영으로 squash 내용이 브랜치와 달라지면 놓친다
 fn squashed_tips(path: &str, base: &str, branches: &[&(String, String, bool)]) -> BTreeSet<String> {
     // patch-id는 "commit <id>" 줄을 패치의 시작으로 읽는다. 브랜치마다 tip sha를 붙여 한 번에 넘긴다
     let mut input = Vec::new();
     let mut merge_bases: BTreeSet<String> = BTreeSet::new();
+    let mut base_of: BTreeMap<String, String> = BTreeMap::new();
     for (_, sha, _) in branches {
         let Ok(merge_base) = git::run(path, &["merge-base", base, sha]) else {
             continue;
@@ -211,7 +311,8 @@ fn squashed_tips(path: &str, base: &str, branches: &[&(String, String, bool)]) -
         }
         input.extend_from_slice(format!("commit {sha}\n").as_bytes());
         input.extend_from_slice(&diff);
-        merge_bases.insert(merge_base);
+        merge_bases.insert(merge_base.clone());
+        base_of.insert(sha.clone(), merge_base);
     }
     if merge_bases.is_empty() {
         return BTreeSet::new();
@@ -242,10 +343,24 @@ fn squashed_tips(path: &str, base: &str, branches: &[&(String, String, bool)]) -
         return BTreeSet::new();
     };
 
-    let base_ids: BTreeSet<String> = patch_ids(path, log).into_iter().map(|(id, _)| id).collect();
+    let mut base_commits: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    for (id, commit) in patch_ids(path, log) {
+        base_commits.entry(id).or_default().push(commit);
+    }
+    // 읽은 범위는 모든 브랜치의 merge-base 중 가장 오래된 것부터다. 브랜치가 갈라지기 전의
+    // 커밋과 같다는 것은 머지 근거가 아니다(되돌렸던 기능을 다시 올리는 브랜치가 여기 걸린다)
     patch_ids(path, input)
         .into_iter()
-        .filter(|(id, _)| base_ids.contains(id))
+        .filter(|(id, sha)| {
+            let Some(merge_base) = base_of.get(sha) else {
+                return false;
+            };
+            base_commits.get(id).is_some_and(|commits| {
+                commits
+                    .iter()
+                    .any(|commit| !is_ancestor(path, commit, merge_base))
+            })
+        })
         .map(|(_, sha)| sha)
         .collect()
 }
@@ -275,9 +390,8 @@ fn patch_ids(path: &str, input: Vec<u8>) -> Vec<(String, String)> {
 /// 하나가 실패해도 나머지는 계속하고, 결과를 줄 단위로 모아 돌려준다.
 #[tauri::command(async)]
 pub fn git_clean_merged(path: String, targets: Vec<CleanTarget>) -> Result<OpResult, String> {
-    let mut done: Vec<String> = Vec::new();
-    let mut failed: Vec<String> = Vec::new();
-
+    // 인자를 전부 검사한 뒤에 지운다. 중간에 Err로 끝나면 앞에서 지운 것을 알릴 길이 없다
+    let mut checked = Vec::with_capacity(targets.len());
     for target in &targets {
         let branch = match target.branch.as_deref() {
             Some(name) => Some(validate_ref_name(&path, name)?),
@@ -290,18 +404,29 @@ pub fn git_clean_merged(path: String, targets: Vec<CleanTarget>) -> Result<OpRes
         if branch.is_none() && dir.is_none() {
             return Err("A clean target needs a branch or a worktree.".to_string());
         }
-        let label = branch.clone().or_else(|| dir.clone()).unwrap_or_default();
+        checked.push((branch, dir, target.sha.as_str()));
+    }
 
-        match clean_one(&path, branch.as_deref(), dir.as_deref(), &target.sha) {
+    let mut done: Vec<String> = Vec::new();
+    let mut failed: Vec<String> = Vec::new();
+    for (branch, dir, sha) in &checked {
+        let label = branch.clone().or_else(|| dir.clone()).unwrap_or_default();
+        match clean_one(&path, branch.as_deref(), dir.as_deref(), sha) {
             Ok(lines) => done.extend(lines),
             Err(reason) => failed.push(format!("{label}: {reason}")),
         }
     }
 
+    // 실패 토스트는 stderr만 보여 준다. 그사이 지운 것도 같이 알린다
+    let mut stderr = failed.join("\n");
+    if !failed.is_empty() && !done.is_empty() {
+        stderr.push_str("\n\nDone:\n");
+        stderr.push_str(&done.join("\n"));
+    }
     let outcome = Outcome {
         code: Some(if failed.is_empty() { 0 } else { 1 }),
         stdout: done.join("\n"),
-        stderr: failed.join("\n"),
+        stderr,
         timed_out: false,
     };
     Ok(finish(&path, &[], outcome, LOCAL_TIMEOUT))
@@ -349,6 +474,9 @@ fn clean_one(
         if !unchanged {
             return Err("skipped, the worktree changed".to_string());
         }
+        if let Some(block) = block_of(path, worktree) {
+            return Err(format!("skipped, {}", block_reason(block)));
+        }
         let removed = run_op(path, &["worktree", "remove", &worktree.path], LOCAL_TIMEOUT)?;
         if !removed.ok {
             return Err(removed.stderr.trim().to_string());
@@ -361,7 +489,7 @@ fn clean_one(
         let remaining = parse_worktrees(&git::run(path, &["worktree", "list", "--porcelain"])?);
         if remaining
             .iter()
-            .any(|w| w.branch.as_deref() == Some(branch))
+            .any(|w| held_by(w).branch.as_deref() == Some(branch))
         {
             return Err("skipped, the branch is checked out in a worktree".to_string());
         }
@@ -384,6 +512,16 @@ fn clean_one(
         ));
     }
     Ok(lines)
+}
+
+fn block_reason(block: CleanBlock) -> &'static str {
+    match block {
+        CleanBlock::Dirty => "the worktree has uncommitted or untracked files",
+        CleanBlock::Locked => "the worktree is locked",
+        CleanBlock::Busy => "a rebase, bisect or merge is in progress in the worktree",
+        CleanBlock::Submodules => "the worktree has initialized submodules",
+        CleanBlock::Unreachable => "the worktree HEAD is not on any branch, tag or remote",
+    }
 }
 
 #[cfg(test)]
@@ -544,6 +682,10 @@ mod tests {
         assert!(!result.ok, "{result:?}");
         assert!(result.stderr.contains("squashed: skipped"), "{result:?}");
         assert!(
+            result.stderr.contains("Deleted merged"),
+            "실패 알림에 그사이 지운 것도 있어야 한다: {result:?}"
+        );
+        assert!(
             local_branch_exists(&repo.path(), "squashed"),
             "움직인 브랜치가 지워졌다"
         );
@@ -620,5 +762,121 @@ mod tests {
         );
         repo.git(&["worktree", "unlock", &linked]);
         let _ = std::fs::remove_dir_all(&linked);
+    }
+
+    #[test]
+    fn 되돌렸던_기능을_다시_올리는_브랜치는_squash로_보지_않는다() {
+        let (_origin, repo) = remote_fixture();
+        // 오래된 미머지 브랜치가 비교 범위를 넓힌다
+        repo.git(&["checkout", "-qb", "old"]);
+        commit(&repo, "old.txt", "old\n", "old work");
+        repo.git(&["checkout", "-q", "main"]);
+        commit(&repo, "feat.txt", "f\n", "feature");
+        repo.git(&["revert", "--no-edit", "HEAD"]);
+        repo.git(&["checkout", "-qb", "reland"]);
+        commit(&repo, "feat.txt", "f\n", "reland feature");
+        repo.git(&["checkout", "-q", "main"]);
+        repo.git(&["push", "-q", "origin", "main"]);
+        repo.git(&["fetch", "-q", "origin"]);
+
+        let scan = find_merged_branches(repo.path()).unwrap();
+        assert_eq!(reason_of(&scan, "reland"), None, "{scan:?}");
+    }
+
+    #[test]
+    fn untracked를_숨기는_설정이어도_변경으로_본다() {
+        let (_origin, repo) = fixture();
+        repo.git(&["config", "status.showUntrackedFiles", "no"]);
+        let linked = format!("{}-hidden-wt", repo.path());
+        repo.git(&["worktree", "add", "-q", &linked, "merged"]);
+        std::fs::write(format!("{linked}/notes.txt"), "메모\n").unwrap();
+
+        let scan = find_merged_branches(repo.path()).unwrap();
+        let found = item(&scan, "merged").unwrap();
+        assert_eq!(found.blocked, Some(CleanBlock::Dirty));
+        let result = git_clean_merged(repo.path(), vec![target(found)]).unwrap();
+        assert!(!result.ok, "{result:?}");
+        assert!(std::path::Path::new(&format!("{linked}/notes.txt")).exists());
+        let _ = std::fs::remove_dir_all(&linked);
+    }
+
+    #[test]
+    fn bisect_중인_워크트리의_브랜치는_워크트리와_함께_막는다() {
+        let (_origin, repo) = fixture();
+        let start = repo.rev("main");
+        repo.git(&["checkout", "-qb", "long"]);
+        for n in 1..=4 {
+            commit(&repo, "l.txt", &format!("{n}\n"), &format!("long {n}"));
+        }
+        repo.git(&["checkout", "-q", "main"]);
+        repo.git(&["merge", "-q", "--no-ff", "-m", "merge long", "long"]);
+        repo.git(&["push", "-q", "origin", "main"]);
+        repo.git(&["fetch", "-q", "origin"]);
+        let linked = format!("{}-bisect-wt", repo.path());
+        repo.git(&["worktree", "add", "-q", &linked, "long"]);
+        repo.git_in(&linked, &["bisect", "start", "long", &start]);
+
+        let scan = find_merged_branches(repo.path()).unwrap();
+        let found = item(&scan, "long").expect("bisect 중이어도 브랜치는 목록에 있다");
+        assert!(found.worktree.is_some(), "{found:?}");
+        assert_eq!(found.blocked, Some(CleanBlock::Busy));
+        let result = git_clean_merged(repo.path(), vec![target(found)]).unwrap();
+        assert!(!result.ok, "{result:?}");
+        assert!(local_branch_exists(&repo.path(), "long"));
+        repo.git_in(&linked, &["bisect", "reset"]);
+        let _ = std::fs::remove_dir_all(&linked);
+    }
+
+    #[test]
+    fn 폴더가_사라진_detached_워크트리에만_있는_커밋은_막는다() {
+        let (_origin, repo) = fixture();
+        let linked = format!("{}-orphan-wt", repo.path());
+        repo.git(&["worktree", "add", "-q", "--detach", &linked, "main"]);
+        repo.git_in(
+            &linked,
+            &["commit", "-q", "--allow-empty", "-m", "only here"],
+        );
+        std::fs::remove_dir_all(&linked).unwrap();
+
+        let scan = find_merged_branches(repo.path()).unwrap();
+        let found = scan
+            .items
+            .iter()
+            .find(|i| {
+                i.worktree
+                    .as_deref()
+                    .is_some_and(|w| w.ends_with("-orphan-wt"))
+            })
+            .unwrap();
+        assert_eq!(found.reason, MergedReason::Missing);
+        assert_eq!(found.blocked, Some(CleanBlock::Unreachable));
+    }
+
+    #[test]
+    fn 끊긴_origin_head는_다음_후보로_넘어간다() {
+        let (_origin, repo) = fixture();
+        repo.git(&[
+            "symbolic-ref",
+            "refs/remotes/origin/HEAD",
+            "refs/remotes/origin/renamed-away",
+        ]);
+        let scan = find_merged_branches(repo.path()).unwrap();
+        assert_eq!(scan.base.as_deref(), Some("origin/main"));
+        assert_eq!(reason_of(&scan, "merged"), Some(MergedReason::InBase));
+    }
+
+    #[test]
+    fn 같은_이름의_태그가_있어도_현재_브랜치는_빠진다() {
+        let (_origin, repo) = fixture();
+        repo.git(&["tag", "merged", "merged"]);
+        repo.git(&["checkout", "-q", "merged"]);
+        let scan = find_merged_branches(repo.path()).unwrap();
+        assert!(
+            scan.items
+                .iter()
+                .all(|i| !i.branch.as_deref().is_some_and(|b| b.ends_with("merged"))),
+            "{scan:?}"
+        );
+        assert_eq!(reason_of(&scan, "squashed"), Some(MergedReason::Squashed));
     }
 }

@@ -1,7 +1,7 @@
 // 쓰기 작업 폼 다이얼로그 모음. 계약: CONTRACTS.md v0.18 ui-actions.
 // 전부 DialogFrame 위에 얹어 Esc / 바깥 클릭 / × 로 닫히고 Enter로 확정한다.
 // 실제 git 호출은 ui-hub의 RepoActions가 하고, 여기서는 값만 모아 onSubmit으로 넘긴다.
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import type {
   AddSubmoduleOptions,
@@ -902,6 +902,10 @@ function reasonText(item: MergedItem, base: string): string {
 const BLOCK_TEXT: Record<CleanBlock, string> = {
   dirty: "The worktree has uncommitted or untracked files. Commit or discard them first.",
   locked: "The worktree is locked. Unlock it with git worktree unlock first.",
+  busy: "A rebase, bisect or merge is in progress in the worktree.",
+  submodules: "The worktree has initialized submodules. Git refuses to remove it.",
+  unreachable:
+    "The folder is gone and its HEAD is on no branch, tag or remote. Removing the record orphans those commits.",
 };
 
 export function CleanMergedDialog({
@@ -915,8 +919,12 @@ export function CleanMergedDialog({
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [picked, setPicked] = useState<Set<string>>(new Set());
+  // 다시 찾기(fetch 포함)는 느리다. 닫았다 열거나 다시 누르면 앞 요청의 결과는 버린다
+  const generation = useRef(0);
 
   const load = (before?: () => Promise<void>) => {
+    const mine = ++generation.current;
+    const current = () => generation.current === mine;
     setLoading(true);
     setError(null);
     void (before ?? (() => Promise.resolve()))()
@@ -925,11 +933,23 @@ export function CleanMergedDialog({
       })
       .then(onScan)
       .then((next) => {
-        setScan(next);
-        setPicked(new Set(next.items.filter(checkedByDefault).map(cleanKey)));
+        if (current()) {
+          setScan(next);
+          setPicked(new Set(next.items.filter(checkedByDefault).map(cleanKey)));
+        }
       })
-      .catch((err: unknown) => setError(err instanceof Error ? err.message : String(err)))
-      .finally(() => setLoading(false));
+      .catch((err: unknown) => {
+        if (current()) {
+          setScan(null);
+          setPicked(new Set());
+          setError(err instanceof Error ? err.message : String(err));
+        }
+      })
+      .finally(() => {
+        if (current()) {
+          setLoading(false);
+        }
+      });
   };
 
   useResetOnOpen(open, () => {
@@ -941,7 +961,9 @@ export function CleanMergedDialog({
   const items = scan?.items ?? [];
   const selectable = items.filter((item) => item.blocked === null);
   const chosen = selectable.filter((item) => picked.has(cleanKey(item)));
-  const allPicked = selectable.length > 0 && chosen.length === selectable.length;
+  // 머지 근거가 없는 gone은 전체 선택에 넣지 않는다. 하나씩 직접 고른다
+  const merged = selectable.filter(checkedByDefault);
+  const allPicked = merged.length > 0 && merged.every((item) => picked.has(cleanKey(item)));
 
   const toggle = (key: string, on: boolean) => {
     setPicked((prev) => {
@@ -969,7 +991,7 @@ export function CleanMergedDialog({
         )
       }
       submitLabel={chosen.length === 0 ? "Delete" : `Delete ${chosen.length}`}
-      blocked={loading || chosen.length === 0}
+      blocked={loading || error !== null || chosen.length === 0}
       danger
       wide
       aside={
@@ -1006,9 +1028,19 @@ export function CleanMergedDialog({
               <Check
                 checked={allPicked}
                 onChange={(on) =>
-                  setPicked(on ? new Set(selectable.map(cleanKey)) : new Set())
+                  setPicked((prev) => {
+                    const next = new Set(prev);
+                    for (const item of merged) {
+                      if (on) {
+                        next.add(cleanKey(item));
+                      } else {
+                        next.delete(cleanKey(item));
+                      }
+                    }
+                    return next;
+                  })
                 }
-                label={`Select all (${selectable.length})`}
+                label={`Select all merged (${merged.length})`}
               />
               <ul className="dlg-clean-list">
                 {items.map((item) => {

@@ -370,6 +370,11 @@ interface RunSpec {
      * ref 스냅샷이 같아도 항목을 만든다. @see docs/decisions.md#discard-되돌리기
      */
     discard?: { files: string[]; restoreIndex: boolean };
+    /**
+     * 실패해도 ref가 바뀌었으면 되돌리기를 남긴다 (v0.25). 여러 항목을 차례로 처리하다 일부만 실패하는
+     * 작업용이다. 없으면 이미 지운 브랜치를 되살릴 길이 없다
+     */
+    keepOnFailure?: boolean;
   };
 }
 
@@ -467,7 +472,7 @@ export function useRepoActions(opts: UseRepoActionsOptions): RepoActions {
                   ? null
                   : await api.getWorkSnapshot(path, files.files).catch(() => null);
               const result = await spec.call();
-              if (result.ok && before !== null) {
+              if ((result.ok || undoSpec.keepOnFailure === true) && before !== null) {
                 const after = await api.getRefSnapshot(path).catch(() => null);
                 if (files !== undefined) {
                   const workAfter =
@@ -528,6 +533,9 @@ export function useRepoActions(opts: UseRepoActionsOptions): RepoActions {
             },
             startPath,
           );
+          if (recorded.entry !== null) {
+            o.onUndoable?.(recorded.entry, startPath);
+          }
           // 성공이든 실패든 새로고침한다. 실패해도 인덱스는 움직였을 수 있다
           await refresh();
           throw new Error(detail === "" ? spec.failure : detail);
@@ -1107,7 +1115,11 @@ export function useRepoActions(opts: UseRepoActionsOptions): RepoActions {
           noAuthHandoff: true,
           undo:
             branches > 0
-              ? { kind: "deleteBranch", label: `Undo clean of ${cleanSummary(branches, 0)}` }
+              ? {
+                  kind: "deleteBranch",
+                  label: `Undo clean of ${cleanSummary(branches, 0)}`,
+                  keepOnFailure: true,
+                }
               : undefined,
           call: () => api.gitCleanMerged(path, targets),
         });

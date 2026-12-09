@@ -336,8 +336,14 @@ export interface WorktreeInfo {
  */
 export type MergedReason = "inBase" | "squashed" | "gone" | "missing";
 
-/** 후보를 지울 수 없는 이유 (v0.25). dirty는 커밋하지 않은 변경이나 untracked 파일 */
-export type CleanBlock = "dirty" | "locked";
+/**
+ * 후보를 지울 수 없는 이유 (v0.25)
+ *  - dirty: 커밋하지 않은 변경이나 untracked 파일
+ *  - busy: rebase, bisect, merge, cherry-pick, revert 진행 중
+ *  - submodules: 초기화된 서브모듈이 있어 git이 제거를 거절한다
+ *  - unreachable: 폴더가 사라진 detached 워크트리의 HEAD가 어느 브랜치, 태그, 원격에도 없다
+ */
+export type CleanBlock = "dirty" | "locked" | "busy" | "submodules" | "unreachable";
 
 /** Tauri command: find_merged_branches(path)의 항목. 브랜치와 그 워크트리를 한 항목으로 묶는다 */
 export interface MergedItem {

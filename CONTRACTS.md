@@ -1240,7 +1240,9 @@ git_clean_merged(path, targets: CleanTarget[]) -> OpResult
 - 기준 브랜치는 `origin/HEAD`, 없으면 `origin/main`, `origin/master`, `main`, `master` 순서다. 못 찾으면 `base: null`, 빈 목록
 - 후보에서 빼는 것: 기준 브랜치와 같은 이름의 로컬 브랜치, git의 첫 워크트리와 지금 연 워크트리에 체크아웃된 브랜치
 - `MergedReason`: `inBase`(tip이 기준에 있음), `squashed`(브랜치 전체 diff의 patch-id가 기준 커밋 하나와 같음), `gone`(upstream이 지워졌지만 머지 근거 없음), `missing`(워크트리 폴더가 사라짐, 기록만 걷어냄). 여러 근거가 겹치면 이 순서로 앞의 것을 쓴다
-- 다른 워크트리에 체크아웃된 브랜치는 그 워크트리를 같은 항목에 묶는다. 변경이나 untracked가 있으면 `blocked: "dirty"`, 잠겼으면 `"locked"`
-- `git_clean_merged`: 항목마다 sha를 다시 확인한다. 워크트리는 `worktree remove`(--force 없음), 브랜치는 `update-ref -d <ref> <sha>` 후 `config --remove-section branch.<name>`. 남은 워크트리에 체크아웃된 브랜치는 지우지 않는다. 실패한 항목은 stderr에 `<이름>: <이유>` 한 줄씩, 하나라도 실패하면 ok=false
-- ui-shell: 사이드바 Local 헤더의 ✂ 버튼이 `CleanMergedDialog`를 연다. 열 때 찾고, "Fetch and rescan"은 `git_fetch(prune=true)` 뒤 다시 찾는다. 기본 체크는 `gone`이 아니고 막히지 않은 항목. 실행은 `deleteBranch` 종류 Undo 하나로 쌓여 지운 브랜치를 한 번에 되살린다. 걷어낸 워크트리 폴더는 되살리지 않는다
+- 다른 워크트리에 체크아웃된 브랜치는 그 워크트리를 같은 항목에 묶는다. rebase나 bisect 중이면 git 디렉토리에서 원래 브랜치를 읽는다
+- `CleanBlock`: `dirty`(변경이나 untracked), `locked`, `busy`(rebase, bisect, merge, cherry-pick, revert 진행 중), `submodules`(초기화된 서브모듈), `unreachable`(폴더가 사라진 detached 워크트리의 HEAD가 어느 ref에도 없음). `git_clean_merged`도 지우기 직전에 같은 기준으로 다시 본다
+- squashed는 일치한 기준 커밋이 그 브랜치의 merge-base 뒤에 있을 때만이다
+- `git_clean_merged`: 인자를 전부 검사한 뒤 지운다. 항목마다 sha를 다시 확인한다. 워크트리는 `worktree remove`(--force 없음), 브랜치는 `update-ref -d <ref> <sha>` 후 `config --remove-section branch.<name>`. 남은 워크트리에 체크아웃된 브랜치는 지우지 않는다. 실패한 항목은 stderr에 `<이름>: <이유>` 한 줄씩, 그사이 지운 것은 그 아래 `Done:` 뒤에 적는다. 하나라도 실패하면 ok=false
+- ui-shell: 사이드바 Local 헤더의 ✂ 버튼이 `CleanMergedDialog`를 연다. 열 때 찾고, "Fetch and rescan"은 `git_fetch(prune=true)` 뒤 다시 찾는다. 기본 체크는 `gone`이 아니고 막히지 않은 항목. 실행은 `deleteBranch` 종류 Undo 하나로 쌓여 지운 브랜치를 한 번에 되살린다. 일부가 실패해도 ref가 바뀌었으면 쌓는다(`RunSpec.undo.keepOnFailure`). "Select all merged"는 gone을 고르지 않는다. 걷어낸 워크트리 폴더는 되살리지 않는다
 - `WorktreeInfo.isLocked` 추가

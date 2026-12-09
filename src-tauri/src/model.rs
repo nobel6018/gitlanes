@@ -350,6 +350,12 @@ pub enum CleanBlock {
     /// 워크트리에 커밋하지 않은 변경이나 untracked 파일이 있다
     Dirty,
     Locked,
+    /// rebase, bisect, merge, cherry-pick, revert가 진행 중이다
+    Busy,
+    /// 초기화된 서브모듈이 있다. git이 워크트리 제거를 거절한다
+    Submodules,
+    /// 폴더가 사라진 detached 워크트리의 HEAD가 어느 브랜치, 태그, 원격에도 없다
+    Unreachable,
 }
 
 /// 정리 후보 하나. 브랜치와 그 브랜치를 체크아웃한 워크트리를 한 항목으로 묶는다

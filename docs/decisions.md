@@ -148,7 +148,9 @@ upstream이 지워졌다는 것은 PR이 닫혔다는 뜻일 수도 있습니다
 
 ### squash 판별의 한계
 
-- 리뷰 반영으로 squash 커밋 내용이 브랜치 diff와 달라지면 놓칩니다. 지우면 안 되는 브랜치를 지우는 방향으로는 틀리지 않습니다
+- 리뷰 반영으로 squash 커밋 내용이 브랜치 diff와 달라지면 놓칩니다
+- 일치한 기준 커밋이 그 브랜치의 merge-base보다 뒤에 있을 때만 squash로 봅니다. 앞에 있는 커밋과 같다는 것은 머지 근거가 아닙니다. 기능을 넣었다 되돌린 뒤 다시 올리는 브랜치가 여기 걸렸습니다
+- 브랜치가 갈라진 뒤 기준 브랜치에 똑같은 변경이 따로 들어갔다가 되돌려지면 squash로 잘못 봅니다. 이때도 같은 diff가 기준 브랜치 히스토리에 남아 있고, 지운 브랜치는 Undo로 되살립니다
 - 기준 브랜치는 가장 오래된 merge-base 이후 2,000개 커밋까지만 읽습니다
 - 가장 오래된 merge-base를 커밋 시각으로 고르면 같은 초에 만든 커밋에서 틀립니다. `merge-base --octopus`로 고릅니다
 - 임시 커밋을 만드는 `commit-tree` + `git cherry` 방식은 쓰지 않았습니다. 판별이 저장소에 객체를 남기면 안 됩니다
@@ -159,6 +161,10 @@ upstream이 지워졌다는 것은 PR이 닫혔다는 뜻일 수도 있습니다
 
 ### 지우는 방법
 
-- 워크트리는 `--force` 없이 걷어냅니다. 변경이나 untracked가 있으면 화면이 막고, command를 직접 불러도 git이 거절합니다
+- 워크트리는 `--force` 없이 걷어냅니다. 그래도 git에만 맡기지 않습니다. `status.showUntrackedFiles=no`면 git이 untracked 파일째 지웁니다. 그래서 고를 때와 지우기 직전에 `status --untracked-files=normal --ignore-submodules=none`으로 직접 봅니다
+- 이렇게 막습니다: 변경이나 untracked가 있음(dirty), 잠김(locked), rebase, bisect, merge 진행 중(busy), 초기화된 서브모듈(submodules, git이 늘 거절), 폴더가 사라진 detached 워크트리의 HEAD가 어느 ref에도 없음(unreachable, 기록을 걷어내면 커밋이 고아가 됨)
+- rebase나 bisect 중인 워크트리는 HEAD가 detached라 porcelain에 브랜치가 없습니다. git 디렉토리의 `rebase-merge/head-name`, `BISECT_START`에서 브랜치를 읽어 그 브랜치를 체크아웃된 것으로 봅니다
 - 브랜치는 `update-ref -d <ref> <sha>`로 지웁니다. 목록을 띄운 뒤 다른 창이나 에이전트가 커밋을 올렸으면 git이 거절합니다. squash된 브랜치는 `git branch -d`가 거절하므로 이 방법이 필요합니다
-- 지운 브랜치는 ref 스냅샷 Undo로 되살립니다. 워크트리 폴더는 되살리지 않습니다
+- 지운 브랜치는 ref 스냅샷 Undo로 되살립니다. 일부 항목이 실패해도 ref가 바뀌었으면 Undo를 남깁니다(`RunSpec.undo.keepOnFailure`). `update-ref -d`는 브랜치 reflog까지 지워서, Undo가 없으면 squash된 브랜치의 커밋은 `git fsck`로만 찾습니다
+- 워크트리 폴더는 되살리지 않습니다
+- "Select all merged"는 gone을 고르지 않습니다. gone은 하나씩 직접 고릅니다
