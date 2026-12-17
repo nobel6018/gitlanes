@@ -869,9 +869,9 @@ export function AddWorktreeDialog({
 export interface CleanMergedDialogProps {
   open: boolean;
   onClose: () => void;
-  /** find_merged_branches. 열 때와 다시 찾기에서 부른다 */
+  /** find_merged_branches. fetch가 끝난 뒤 부른다 */
   onScan: () => Promise<MergedScan>;
-  /** fetch --prune. 끝나면 다시 찾는다. 실패 알림은 액션 계층이 한다 */
+  /** fetch --prune. 열 때와 다시 찾기에서 먼저 부른다. 실패 알림은 액션 계층이 한다 */
   onFetch: () => Promise<void>;
   onSubmit: (targets: CleanTarget[]) => void;
 }
@@ -952,10 +952,12 @@ export function CleanMergedDialog({
       });
   };
 
+  // 마지막 fetch 기준이면 원격에서 지운 브랜치가 gone으로 안 잡히고, 뒤처진 origin/main과
+  // 비교해 머지된 브랜치를 놓친다. fetch가 실패해도 지금 있는 ref로 찾는다
   useResetOnOpen(open, () => {
     setScan(null);
     setPicked(new Set());
-    load();
+    load(onFetch);
   });
 
   const items = scan?.items ?? [];
@@ -1009,7 +1011,7 @@ export function CleanMergedDialog({
       {error !== null ? (
         <div className="dlg-note">{error}</div>
       ) : scan === null ? (
-        <div className="dlg-note">Looking for merged branches…</div>
+        <div className="dlg-note">Fetching, then looking for merged branches…</div>
       ) : scan.base === null ? (
         <div className="dlg-note">
           No base branch found. GitLanes compares with origin/HEAD, then origin/main, origin/master,
@@ -1018,8 +1020,8 @@ export function CleanMergedDialog({
       ) : (
         <>
           <div className="dlg-note">
-            Compared with {scan.base} as of the last fetch. The current branch, {scan.base} and
-            branches checked out in the main or this worktree are never listed.
+            Compared with {scan.base}. The current branch, {scan.base} and branches checked out in
+            the main or this worktree are never listed.
           </div>
           {items.length === 0 ? (
             <div className="dlg-note">Nothing to clean.</div>
