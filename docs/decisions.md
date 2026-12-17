@@ -155,6 +155,12 @@ upstream이 지워졌다는 것은 PR이 닫혔다는 뜻일 수도 있습니다
 - 가장 오래된 merge-base를 커밋 시각으로 고르면 같은 초에 만든 커밋에서 틀립니다. `merge-base --octopus`로 고릅니다
 - 임시 커밋을 만드는 `commit-tree` + `git cherry` 방식은 쓰지 않았습니다. 판별이 저장소에 객체를 남기면 안 됩니다
 
+### 열 때 fetch --prune부터 한다
+
+2026-12-17에 바꿨습니다. 처음에는 열 때 마지막 fetch 기준으로 찾고, 갱신은 "Fetch and rescan" 버튼에 맡겼습니다. 그러면 원격에서 지운 브랜치가 gone으로 잡히지 않고, 뒤처진 `origin/main`과 비교해 inBase와 squashed도 놓쳤습니다. 같은 기준을 쓰는 터미널용 `/clean_gone` 명령은 늘 `git fetch --prune`부터 해서, 같은 저장소에서 두 쪽 목록이 달라졌습니다. 판별 결과는 저장소 8개에서 항목 단위로 같았고, 차이는 fetch 하나였습니다.
+
+원격이 없는 레포는 fetch를 건너뜁니다. fetch가 실패하면(오프라인, 인증) 실패 토스트를 띄우고 지금 있는 ref로 찾습니다.
+
 ### inBase는 "새 커밋 없음"이다
 
 방금 만든 빈 브랜치도 inBase로 잡힙니다. 지워도 커밋은 잃지 않으니 후보에 두되, 화면에는 "머지됨"이 아니라 "No commits beyond <base>"로 씁니다.

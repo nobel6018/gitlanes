@@ -4021,7 +4021,8 @@ export function RepoWorkspace({
         open={dialog?.kind === "cleanMerged"}
         onClose={closeDialog}
         onScan={() => findMergedBranches(repo?.path ?? "")}
-        onFetch={() => actions.fetch({ prune: true })}
+        // 원격이 없는 레포는 열 때마다 fetch 실패 토스트가 뜨지 않게 건너뛴다
+        onFetch={() => (remotes.length > 0 ? actions.fetch({ prune: true }) : Promise.resolve())}
         onSubmit={(targets) => {
           closeDialog();
           fire(actions.cleanMerged(targets));
