@@ -22,10 +22,13 @@
   border-bottom: 1px solid var(--border-0);
 }
 
+/* 그리드라서 폭이 모자라면 짧은 이름은 그대로 두고 긴 이름만 줄어든다 */
 .toolbar-repo {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(0, auto);
   align-items: baseline;
   gap: 10px;
+  flex: 0 0 auto;
   min-width: 0;
 }
 
@@ -46,21 +49,20 @@
   font-size: 12px;
   white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
   max-width: 240px;
 }
 
-.toolbar-spacer {
-  flex: 1 1 auto;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 10px;
-  min-width: 0;
-  padding-right: 4px;
+.toolbar-branch svg {
+  flex: 0 0 auto;
+}
+
+.toolbar-branch-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .toolbar-count {
+  margin: 0 4px;
   color: var(--fg-2);
   font-size: 12px;
   white-space: nowrap;
@@ -77,6 +79,66 @@
   color: var(--fg-1);
   background: transparent;
   white-space: nowrap;
+}
+
+/* 좁은 툴바. Toolbar.tsx의 FIT_STEPS가 자리가 날 때까지 단계를 하나씩 더한다.
+   1. count: 커밋 개수  2. names: 이름 말줄임  3. undo: 긴 Undo 문구
+   4. nav: HEAD, Refresh 글자  5. actions: git 버튼 글자  6. tight: 여백과 힌트
+   7. search: 검색창 폭. 확대를 크게 켠 최소 창에서만 쓴다 */
+.toolbar[data-fit~="count"] .toolbar-count,
+.toolbar[data-fit~="nav"] .toolbar-btn-label,
+.toolbar[data-fit~="actions"] .act-label,
+.toolbar[data-fit~="tight"] .act-hint,
+.toolbar[data-fit~="tight"] .update-badge-tag {
+  display: none;
+}
+
+.toolbar[data-fit~="names"] .toolbar-repo {
+  flex-shrink: 1;
+}
+
+.toolbar[data-fit~="undo"] .act-label.undo {
+  max-width: 96px;
+}
+
+.toolbar[data-fit~="nav"] .toolbar-btn,
+.toolbar[data-fit~="actions"] .act-main {
+  padding: 0 6px;
+}
+
+/* 글자를 접으면 Fetch가 창 왼쪽에 붙어, 오른쪽에 맞춘 메뉴가 창 밖으로 잘린다 */
+.toolbar[data-fit~="actions"] .act-wrap:first-child .act-menu {
+  right: auto;
+  left: 0;
+}
+
+.toolbar[data-fit~="tight"] {
+  gap: 4px;
+}
+
+.toolbar[data-fit~="tight"] .act-group {
+  gap: 2px;
+}
+
+.toolbar[data-fit~="tight"] .toolbar-repo {
+  gap: 6px;
+}
+
+.toolbar[data-fit~="tight"] .toolbar-btn,
+.toolbar[data-fit~="tight"] .act-main {
+  padding: 0 4px;
+}
+
+.toolbar[data-fit~="search"] .search {
+  min-width: 152px;
+}
+
+.toolbar[data-fit~="search"] .search-input {
+  min-width: 40px;
+}
+
+.toolbar[data-fit~="search"] .search-count {
+  display: none;
 }
 
 .toolbar-btn:hover:not(:disabled) {
@@ -676,8 +738,11 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  flex: 0 1 320px;
-  min-width: 140px;
+  /* 이름보다 먼저 줄어든다. 비율이 작으면 이름도 1px 미만으로 같이 깎여 말줄임표가 생긴다. 최소 폭은 검색어를 넣어 개수와 이동 버튼이 나와도 입력칸 80px이 남는 값이고,
+     검색 여부와 무관해야 글자를 치는 동안 버튼 글자가 접혔다 펴지지 않는다 */
+  flex: 0 1000000 320px;
+  min-width: 260px;
+  margin-left: auto;
   height: 24px;
   padding: 0 6px;
   border: 1px solid var(--color-field-edge);
@@ -700,8 +765,8 @@
 }
 
 .search-input {
-  flex: 1 1 auto;
-  min-width: 0;
+  flex: 1 1 80px;
+  min-width: 80px;
   height: 100%;
   border: none;
   outline: none;
@@ -715,12 +780,25 @@
   color: var(--fg-2);
 }
 
+/* 자리가 모자라면 "(all)"이 다음 줄로 밀려 가려진다 */
 .search-count {
-  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  flex: 0 1 auto;
+  column-gap: 1ch;
+  height: 16px;
+  line-height: 16px;
+  overflow: hidden;
   font-family: var(--font-mono);
   font-size: 11px;
   color: var(--fg-2);
   white-space: nowrap;
+}
+
+/* 숫자가 도중에 끊기면 다른 값으로 읽힌다 */
+.search-count > :first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .search.no-match .search-count {

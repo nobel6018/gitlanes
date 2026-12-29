@@ -89,6 +89,21 @@ GitLanes의 색, 폰트, 상태 표현 규칙입니다. 2026-11 Hallmark restyle
 
 `npm run test:style-tokens`가 토큰 밖의 반경과 z-index 숫자, 정의가 없는 토큰, 쓰이지 않는 토큰을 막습니다. 예외를 더하려면 `tests/style-tokens.test.mts`의 `RADIUS_EXCEPTIONS`와 위 목록을 같이 고칩니다.
 
+## 좁은 툴바
+
+자리가 모자라면 툴바는 아래 순서로 하나씩 줄어듭니다. 버튼은 숨기거나 메뉴로 옮기지 않고, 높이와 줄 수도 그대로입니다.
+
+1. 검색창 (320px에서 260px까지)
+2. 커밋 개수
+3. 레포와 브랜치 이름 말줄임 (짧은 이름은 그대로 두고 긴 이름부터, 64px까지)
+4. 긴 Undo 문구 (200px에서 96px로)
+5. HEAD, Refresh 글자
+6. git 버튼 글자 (아이콘, 배지, ▾는 남음)
+7. 여백, "no upstream" 힌트, 업데이트 배지의 버전. 이름도 64px 아래로 줄어듭니다
+8. 검색창 (152px까지). 확대를 크게 켠 최소 창에서만 씁니다
+
+필요한 폭이 이름과 배지에 따라 달라서 고정 폭으로 나누지 않습니다. `src/shell/Toolbar.tsx`의 `fitToolbar()`가 들어맞는 첫 단계를 `data-fit`에 적고, 모양은 `src/shell/shell.css`의 "좁은 툴바"에 있습니다. 글자가 접히는 버튼에는 `title`과 `aria-label`을 둡니다.
+
 ## 레인 색
 
 `LANE_COLORS` 10개는 OKLCH 명도 76%, 채도 0.125로 맞춘 뒤 hex로 변환한 값입니다(파랑만 sRGB 범위 때문에 0.11). 색상 순서는 이전 팔레트와 같습니다. canvas와 `layout.ts`의 rgba 파싱이 hex를 전제하므로 hex로 둡니다.
