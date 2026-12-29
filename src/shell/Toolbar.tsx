@@ -144,6 +144,8 @@ interface SplitButtonProps {
   busy?: boolean;
   /** 라벨 오른쪽 배지 (↑3 ↓1 등) */
   badge?: ReactNode;
+  /** 배지를 글로 읽은 것. 버튼 이름(aria-label)에 붙는다 */
+  badgeText?: string;
   /** 본체에 마우스가 올라왔을 때. 툴팁 문구를 그 시점 기준으로 다시 만들 때 쓴다 */
   onHover?: () => void;
 }
@@ -161,6 +163,7 @@ function SplitButton({
   disabled,
   busy,
   badge,
+  badgeText,
   onHover,
 }: SplitButtonProps) {
   const [open, setOpen] = useState(false);
@@ -198,6 +201,7 @@ function SplitButton({
       <button
         className={hasMenu ? "act-main" : "act-main solo"}
         title={title}
+        aria-label={badgeText === undefined ? label : `${label} ${badgeText}`}
         disabled={disabled === true}
         onMouseEnter={onHover}
         onClick={() => {
@@ -254,6 +258,10 @@ function SplitButton({
       )}
     </div>
   );
+}
+
+function countText(prefix: string, count: number): string | undefined {
+  return count > 0 ? `${prefix}${count}` : undefined;
 }
 
 function Badge({ count, prefix, warn }: { count: number; prefix: string; warn?: boolean }) {
@@ -386,8 +394,35 @@ export interface ToolbarProps {
   onUndo?: () => void;
 }
 
-/** 액션 그룹이 글자를 접는 임계 폭. 이 아래로는 아이콘만 남는다 */
-const COMPACT_WIDTH = 1080;
+/**
+ * 자리가 모자랄 때 앞에서부터 하나씩 더해 가며 줄이는 순서. 모양은 shell.css의 "좁은 툴바"에 있다.
+ * 버튼은 어느 단계에서도 없애지 않는다
+ */
+const FIT_STEPS = ["count", "names", "undo", "nav", "actions", "tight", "search"] as const;
+
+/** 레포와 브랜치 이름은 잘리더라도 이 폭(px)은 남긴다. 못 남기면 tight까지는 다음 단계로 간다 */
+const MIN_NAME_WIDTH = 64;
+
+function namesReadable(header: HTMLElement): boolean {
+  return [...header.querySelectorAll(".toolbar-repo-name, .toolbar-branch-name")].every(
+    (el) => el.scrollWidth <= el.clientWidth || el.clientWidth >= MIN_NAME_WIDTH,
+  );
+}
+
+/**
+ * 들어맞는 첫 단계를 data-fit에 적는다. 필요한 폭은 이름, 배지, Undo 문구에 따라 달라서 고정 폭으로 나누지 않는다.
+ * 매번 처음 단계부터 재고 툴바 폭은 단계와 무관하므로, 같은 폭과 내용이면 늘 같은 단계가 나온다
+ */
+function fitToolbar(header: HTMLElement): void {
+  for (let n = 0; n <= FIT_STEPS.length; n += 1) {
+    header.dataset.fit = FIT_STEPS.slice(0, n).join(" ");
+    // 검색창을 최소 폭 아래로 줄이는 마지막 단계는 이름이 아니라 버튼이 밀려날 때만 쓴다
+    const lastResort = n >= FIT_STEPS.length - 1;
+    if (header.scrollWidth <= header.clientWidth && (lastResort || namesReadable(header))) {
+      return;
+    }
+  }
+}
 
 export function Toolbar({
   repo,
@@ -417,21 +452,23 @@ export function Toolbar({
   onUndo,
 }: ToolbarProps) {
   const headerRef = useRef<HTMLElement | null>(null);
-  const [compact, setCompact] = useState(false);
   /** "Fetched 3 min ago"의 기준 시각. 툴바는 자주 다시 그려지지 않아 마우스를 올릴 때 갱신한다 */
   const [hoverNow, setHoverNow] = useState(() => Date.now());
   const [pullMode, setPullMode] = useState<PullMode>(readPullMode);
 
-  // 툴바 폭을 직접 재서 액션 라벨을 접는다. 미디어 쿼리로는 사이드바 폭 변화를 못 잡는다
+  // 그리기 전에 맞춘다. 내용은 렌더마다, 창 크기와 확대는 ResizeObserver로 따라간다
   useLayoutEffect(() => {
+    if (headerRef.current !== null) {
+      fitToolbar(headerRef.current);
+    }
+  });
+
+  useEffect(() => {
     const el = headerRef.current;
     if (el === null || typeof ResizeObserver === "undefined") {
       return;
     }
-    const ro = new ResizeObserver((entries) => {
-      const width = entries[0]?.contentRect.width ?? 0;
-      setCompact(width < COMPACT_WIDTH);
-    });
+    const ro = new ResizeObserver(() => fitToolbar(el));
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
@@ -492,12 +529,12 @@ export function Toolbar({
               <path d="M4.5 5.2v5.6M11.5 5.2v1.3A2.5 2.5 0 0 1 9 9H4.5" />
             </g>
           </svg>
-          {repo.headBranch}
+          <span className="toolbar-branch-name" title={repo.headBranch}>{repo.headBranch}</span>
         </span>
       </div>
 
       {actions != null && (
-        <div className={compact ? "act-group compact" : "act-group"}>
+        <div className="act-group">
           <SplitButton
             label="Fetch"
             icon={ICON_SYNC}
@@ -518,6 +555,13 @@ export function Toolbar({
                   !
                 </span>
               ) : undefined
+            }
+            badgeText={
+              fetchStatus?.paused == null
+                ? undefined
+                : fetchStatus.paused === "needsAuth"
+                  ? "(auto-fetch paused: sign-in needed)"
+                  : "(auto-fetch is failing)"
             }
             onDefault={() => run(actions.fetch())}
             menu={[
@@ -555,6 +599,7 @@ export function Toolbar({
             busy={busy}
             disabled={busy}
             badge={<Badge count={behind} prefix="↓" />}
+            badgeText={countText("↓", behind)}
             onDefault={() => run(actions.pull(pullMode))}
             menu={PULL_MODES.map((m) => ({
               key: m.mode,
@@ -585,6 +630,7 @@ export function Toolbar({
                 <span className="act-hint">no upstream</span>
               )
             }
+            badgeText={hasUpstream ? countText("↑", ahead) : "no upstream"}
             // upstream이 없으면 기본 push가 그냥 실패한다. 기본 동작을 set-upstream으로 바꾼다
             onDefault={() => run(actions.push(hasUpstream ? undefined : { setUpstream: true }))}
             menu={[
@@ -634,6 +680,7 @@ export function Toolbar({
             busy={busy}
             disabled={busy}
             badge={<Badge count={sync?.stashCount ?? 0} prefix="≡" />}
+            badgeText={countText("≡", sync?.stashCount ?? 0)}
             onDefault={() => run(actions.stashPush())}
             menu={[
               {
@@ -687,13 +734,7 @@ export function Toolbar({
               aria-label={undoLabel ?? "Undo"}
             >
               <span aria-hidden="true">{ICON_UNDO}</span>
-              <span
-                className="act-label"
-                // 커밋 제목이 들어가 길어질 수 있다. 툴바를 밀어내지 않게 자른다
-                style={{ maxWidth: 200 }}
-              >
-                {undoLabel ?? "Undo"}
-              </span>
+              <span className="act-label undo">{undoLabel ?? "Undo"}</span>
             </button>
           )}
         </div>
@@ -714,12 +755,10 @@ export function Toolbar({
         </svg>
       </button>
 
-      <div className="toolbar-spacer">
-        {search}
-        <span className="toolbar-count">
-          {formatCount(commitCount)} commits{hasMore ? "+" : ""}
-        </span>
-      </div>
+      {search}
+      <span className="toolbar-count">
+        {formatCount(commitCount)} commits{hasMore ? "+" : ""}
+      </span>
 
       <button
         className="version-label"
@@ -735,19 +774,20 @@ export function Toolbar({
           className="update-badge"
           onClick={onShowUpdate}
           title={`${updateTag} is available. Show the update banner`}
+          aria-label={`${updateTag} is available. Show the update banner`}
         >
-          {updateTag} ↑
+          <span className="update-badge-tag">{updateTag}&nbsp;</span>↑
         </button>
       )}
 
-      <button className="toolbar-btn" onClick={onGoToHead} title={withKbd("Go to HEAD", "Mod+Shift+H")}>
+      <button className="toolbar-btn" onClick={onGoToHead} title={withKbd("Go to HEAD", "Mod+Shift+H")} aria-label="Go to HEAD">
         <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
           <g fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round">
             <circle cx="8" cy="10.6" r="2.4" />
             <path d="M8 8.2V2.4M5.6 4.8 8 2.4l2.4 2.4" strokeLinejoin="round" />
           </g>
         </svg>
-        HEAD
+        <span className="toolbar-btn-label">HEAD</span>
       </button>
 
       <button
@@ -755,6 +795,7 @@ export function Toolbar({
         onClick={onRefresh}
         disabled={loading}
         title={withKbd("Reload graph", "Mod+R")}
+        aria-label="Refresh"
       >
         <svg
           viewBox="0 0 16 16"
@@ -772,7 +813,7 @@ export function Toolbar({
             strokeLinejoin="round"
           />
         </svg>
-        Refresh
+        <span className="toolbar-btn-label">Refresh</span>
       </button>
 
     </header>
