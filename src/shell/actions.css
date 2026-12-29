@@ -765,16 +765,21 @@
 
 /* ---------- 토스트 스택 (우하단) ---------- */
 
+/* 창보다 길어지면 스택이 스크롤된다. 스크롤 상자는 그림자를 자르므로 여백을 padding으로 둔다.
+   bottom 22px은 상태 표시줄 높이다 */
 .toast-stack {
   position: fixed;
-  right: 14px;
-  bottom: 14px;
+  right: 0;
+  bottom: 22px;
   z-index: 100;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
   gap: 8px;
-  max-width: min(520px, calc(100% - 28px));
+  max-width: min(558px, 100%);
+  max-height: calc(100vh - 22px);
+  padding: 14px 14px 8px 24px;
+  overflow-y: auto;
   pointer-events: none;
 }
 
@@ -782,20 +787,15 @@
   pointer-events: auto;
 }
 
-/* 스택 안에서는 중앙 상단 고정 규칙을 끈다 */
 .toast-stack .toast {
-  position: static;
-  left: auto;
-  top: auto;
-  transform: none;
   width: 100%;
-  max-width: none;
-  animation: gl-toast-rise 160ms ease-out;
+  animation: gl-toast-rise var(--dur-micro) ease-out;
 }
 
+/* 시작값은 .toast-stack의 아래 padding(8px)을 넘기지 않는다. 넘기면 등장 중에 스크롤바가 생겨 토스트가 밀린다 */
 @keyframes gl-toast-rise {
   from {
-    transform: translateY(10px);
+    transform: translateY(8px);
     opacity: 0;
   }
   to {
@@ -863,7 +863,7 @@
   margin-top: 5px;
   color: var(--fg-2);
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 11px;
   word-break: break-all;
 }
 
@@ -876,10 +876,10 @@
 
 .toast-run {
   padding: 3px 8px;
-  border: 1px solid var(--modified);
+  border: 1px solid var(--border-1);
   border-radius: 3px;
   background: transparent;
-  color: var(--modified);
+  color: var(--fg-1);
   font-size: 11px;
   font-weight: 600;
 }

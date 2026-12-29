@@ -610,43 +610,24 @@
   color: var(--fg-1);
 }
 
-/* ---------- 토스트 ---------- */
+/* ---------- 토스트 (위치와 등장 모션은 actions.css의 .toast-stack) ---------- */
 
 .toast {
-  position: fixed;
-  top: 12px;
-  left: 50%;
-  z-index: 100;
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  max-width: 560px;
   padding: 9px 10px 9px 11px;
   border: 1px solid var(--deleted);
   border-radius: 5px;
   background: var(--bg-panel);
   box-shadow: var(--shadow-pop);
   font-size: 12px;
-  animation: gl-toast-in 160ms ease-out;
-}
-
-@keyframes gl-toast-in {
-  from {
-    transform: translate(-50%, -18px);
-    opacity: 0;
-  }
-  to {
-    transform: translate(-50%, 0);
-    opacity: 1;
-  }
-}
-
-.toast {
-  transform: translate(-50%, 0);
 }
 
 .toast-icon {
   flex: 0 0 16px;
+  /* WebKit은 스택의 max-content 폭을 잴 때 flex-basis를 안 본다. width가 없으면 짧은 제목이 꺾인다 */
+  width: 16px;
   height: 16px;
   line-height: 16px;
   text-align: center;
@@ -656,13 +637,10 @@
   font-weight: 700;
 }
 
-.toast-message {
-  flex: 1 1 auto;
-  word-break: break-word;
-}
-
 .toast-close {
   flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
   color: var(--fg-2);
   font-size: 15px;
   line-height: 1;
@@ -943,7 +921,8 @@
 }
 
 .toast.info .toast-icon {
-  background: var(--added);
+  background: var(--color-rule-2);
+  color: var(--color-ink);
 }
 
 /* ---------- 탭 바 ---------- */
@@ -1596,18 +1575,9 @@ body.resizing * {
   background: var(--border-1);
 }
 
-/* ---------- 토스트: 여러 줄 stderr + 복사 ---------- */
-
-.toast-message {
-  white-space: pre-wrap;
-  word-break: break-word;
-  max-height: 40vh;
-  overflow-y: auto;
-}
+/* ---------- 토스트: 복사 버튼 ---------- */
 
 .toast-copy {
-  flex: 0 0 auto;
-  align-self: flex-start;
   padding: 2px 6px;
   border: 1px solid var(--border-1);
   border-radius: 3px;
