@@ -400,7 +400,7 @@ export function CommitDetailPanel({
   if (!details) {
     return (
       <aside className="detail-panel">
-        <div className="panel-empty">커밋 정보를 불러오지 못했습니다.</div>
+        <div className="panel-empty">Could not load the commit.</div>
       </aside>
     );
   }
@@ -519,7 +519,7 @@ export function CommitDetailPanel({
           </h3>
           <FileSummary files={details.files} />
           {details.files.length === 0 ? (
-            <div className="panel-empty small">변경된 파일이 없습니다.</div>
+            <div className="panel-empty small">No file changes</div>
           ) : (
             // 목록 전체가 하나의 탭 스톱. 안쪽 행 버튼은 tabIndex=-1이고 여기서 키를 받는다
             <div
@@ -645,7 +645,7 @@ function CopyShaButton({ sha, onError }: { sha: string; onError: (message: strin
   async function handleCopy() {
     const ok = await copyText(sha);
     if (!ok) {
-      onError("클립보드에 복사하지 못했습니다.");
+      onError("Could not copy to the clipboard.");
       return;
     }
     setCopied(true);

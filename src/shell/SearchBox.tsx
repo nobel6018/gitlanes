@@ -10,7 +10,7 @@ export interface SearchBoxProps {
   matchPosition: number;
   /** 전체 히스토리 검색 진행 중 */
   searching: boolean;
-  /** 전체 히스토리까지 뒤졌고 더 없음 (카운터에 "(전체)" 표기) */
+  /** 전체 히스토리까지 뒤졌고 더 없음 (카운터에 "(all)" 표기) */
   exhausted: boolean;
   inputRef: RefObject<HTMLInputElement | null>;
   /** 필터 모드. 켜지면 그래프 대신 매치 목록만 보인다 */
@@ -105,7 +105,7 @@ export function SearchBox({
           ) : (
             <span className="search-count">
               {matchCount === 0 ? "0/0" : `${matchPosition}/${matchCount}`}
-              {exhausted && matchCount > 0 ? " (전체)" : ""}
+              {exhausted && matchCount > 0 ? " (all)" : ""}
             </span>
           )}
           <button className="search-nav" onClick={onPrev} title={withKbd("Previous match", "Shift+Enter")} aria-label="Previous match">

@@ -28,7 +28,7 @@ export function UpdatePill({ checking, result }: UpdatePillProps) {
               strokeLinecap="round"
             />
           </svg>
-          <span>업데이트 확인 중…</span>
+          <span>Checking for updates…</span>
         </>
       ) : result === "upToDate" ? (
         <>
@@ -43,7 +43,7 @@ export function UpdatePill({ checking, result }: UpdatePillProps) {
             />
           </svg>
           <span>
-            최신 버전입니다 <span className="mono pill-version">(v{APP_VERSION})</span>
+            Up to date <span className="mono pill-version">(v{APP_VERSION})</span>
           </span>
         </>
       ) : (
@@ -54,7 +54,7 @@ export function UpdatePill({ checking, result }: UpdatePillProps) {
               <path d="M8 5.2v3.4M8 10.8h.01" />
             </g>
           </svg>
-          <span>확인 실패. 잠시 후 다시 시도해주세요</span>
+          <span>Could not check for updates. Try again later.</span>
         </>
       )}
     </div>

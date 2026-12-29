@@ -14,15 +14,15 @@ export interface UpdateBannerProps {
 
 function actionLabel(installable: boolean, phase: InstallPhase): string {
   if (!installable) {
-    return "릴리스 페이지 열기";
+    return "Open release page";
   }
   if (phase.kind === "downloading") {
-    return phase.percent === null ? "받는 중..." : `받는 중 ${phase.percent}%`;
+    return phase.percent === null ? "Downloading…" : `Downloading ${phase.percent}%`;
   }
   if (phase.kind === "installing") {
-    return "설치 중...";
+    return "Installing…";
   }
-  return "업데이트하고 다시 켜기";
+  return "Update and restart";
 }
 
 /**
@@ -48,10 +48,10 @@ export function UpdateBanner({
         </g>
       </svg>
       <span className="banner-text">
-        GitLanes <strong>{update.tag}</strong> 사용 가능
+        GitLanes <strong>{update.tag}</strong> available
         {installError !== null ? (
           <span className="banner-error" title={installError}>
-            업데이트하지 못했습니다: {installError}
+            Could not update: {installError}
           </span>
         ) : (
           update.notes !== "" && <span className="banner-notes">{update.notes}</span>
@@ -59,7 +59,7 @@ export function UpdateBanner({
       </span>
       {installable && installError !== null && (
         <button className="banner-link" onClick={onOpenRelease}>
-          릴리스 페이지
+          Release page
         </button>
       )}
       <button
@@ -73,8 +73,8 @@ export function UpdateBanner({
         className="banner-close"
         onClick={onDismiss}
         disabled={busy}
-        title="닫기"
-        aria-label="배너 닫기"
+        title="Dismiss"
+        aria-label="Dismiss update banner"
       >
         ×
       </button>

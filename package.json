@@ -14,6 +14,7 @@
     "test:submodule": "node tests/submodule-model.test.mts",
     "test:submodule-add": "node tests/submodule-add.test.mts",
     "test:pr-link": "node tests/pr-link.test.mts",
+    "test:ui-copy": "node tests/ui-copy.test.mts",
     "test:dismiss-timer": "node tests/dismiss-timer.test.mts"
   },
   "dependencies": {
