@@ -9,6 +9,9 @@ const AUTO_DISMISS_MS = 3000;
 
 export type ToastTone = "error" | "info" | "success";
 
+/** info는 진행 중 안내에도 쓰므로 완료로 읽히는 체크를 주지 않는다 */
+const TONE_GLYPH: Record<ToastTone, string> = { error: "!", info: "i", success: "✓" };
+
 export interface ToastProps {
   /** 한 줄 제목. 실패면 "Push failed" 처럼 무엇이 실패했는지 */
   message: string;
@@ -118,7 +121,7 @@ export function Toast({
 
   return (
     <div className={`toast ${tone}`} role="alert">
-      <span className="toast-icon">{tone === "error" ? "!" : "✓"}</span>
+      <span className="toast-icon">{TONE_GLYPH[tone]}</span>
       <div className="toast-main">
         <div className="toast-title selectable">{message}</div>
         {hint !== null && (
@@ -205,13 +208,30 @@ export interface ToastStackProps {
 /**
  * 우하단 스택. 여러 쓰기 작업이 잇달아 실패해도 앞선 메시지가 밀려나지 않게 쌓는다.
  * 최신 항목이 아래에 오도록 배열 순서 그대로 그린다.
+ * 스택이 창보다 길면 스크롤되므로, 새 토스트가 오면 끝으로 내려 보이게 한다.
  */
 export function ToastStack({ items, onClose }: ToastStackProps) {
+  const stackRef = useRef<HTMLDivElement>(null);
+  const seenIdRef = useRef(-1);
+  const newestId = items.length === 0 ? -1 : items[items.length - 1].id;
+
+  useEffect(() => {
+    // 최신 토스트가 사라져 앞 항목이 끝이 된 경우에는 읽던 위치를 건드리지 않는다
+    if (newestId <= seenIdRef.current) {
+      return;
+    }
+    seenIdRef.current = newestId;
+    const stack = stackRef.current;
+    if (stack !== null) {
+      stack.scrollTop = stack.scrollHeight;
+    }
+  }, [newestId]);
+
   if (items.length === 0) {
     return null;
   }
   return (
-    <div className="toast-stack">
+    <div className="toast-stack" ref={stackRef}>
       {items.map((item) => {
         const { id, ...rest } = item;
         return <Toast key={id} {...rest} onClose={() => onClose(id)} />;
