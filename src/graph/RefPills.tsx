@@ -288,7 +288,7 @@ export function RefPills({ refs, laneColor, showTags, branchWidth }: RefPillsPro
         <button
           type="button"
           className="gl-pill gl-pill-more"
-          title={`숨은 ref ${hidden}개 보기`}
+          title={hidden === 1 ? "Show 1 hidden ref" : `Show ${hidden} hidden refs`}
           // 배지 클릭이 행 선택으로 번지지 않게 막고, 배지 위치에 팝오버를 연다
           onClick={(event) => {
             event.stopPropagation();

@@ -1032,7 +1032,7 @@ export function RepoWorkspace({
         jumpTo(sha);
         return;
       }
-      showError("커밋이 로드 범위 밖입니다. 더 불러오세요.");
+      showError("That commit is not loaded yet. Load more commits first.");
     },
     [loadedShas, jumpTo, showError],
   );
@@ -2216,10 +2216,10 @@ export function RepoWorkspace({
     (sha: string) => {
       void copyText(sha).then((ok) => {
         if (ok) {
-          showToast(`sha 복사됨: ${shortSha(sha)}`, "info");
+          showToast(`Copied sha ${shortSha(sha)}`, "info");
           return;
         }
-        showError("클립보드에 복사하지 못했습니다.");
+        showError("Could not copy to the clipboard.");
       });
     },
     [showToast, showError],
@@ -2336,10 +2336,10 @@ export function RepoWorkspace({
         onSelect: () => {
           void copyText(path).then((ok) => {
             if (ok) {
-              showToast("경로 복사됨", "info");
+              showToast("Copied path", "info");
               return;
             }
-            showError("클립보드에 복사하지 못했습니다.");
+            showError("Could not copy to the clipboard.");
           });
         },
       },
@@ -2362,10 +2362,10 @@ export function RepoWorkspace({
           onSelect: () => {
             void copyText(remote.fetchUrl).then((ok) => {
               if (ok) {
-                showToast(`${remote.name} URL 복사됨`, "info");
+                showToast(`Copied ${remote.name} URL`, "info");
                 return;
               }
-              showError("클립보드에 복사하지 못했습니다.");
+              showError("Could not copy to the clipboard.");
             });
           },
         })),
@@ -2877,10 +2877,10 @@ export function RepoWorkspace({
         onSelect: () => {
           void copyText(menuMessage).then((ok) => {
             if (ok) {
-              showToast("메시지 복사됨", "info");
+              showToast("Copied message", "info");
               return;
             }
-            showError("클립보드에 복사하지 못했습니다.");
+            showError("Could not copy to the clipboard.");
           });
         },
       },
@@ -3006,7 +3006,7 @@ export function RepoWorkspace({
       return;
     }
     if (!loadedShas.has(repo.headSha)) {
-      showError("HEAD 커밋이 로드 범위 밖입니다. 더 불러오세요.");
+      showError("The HEAD commit is not loaded yet. Load more commits first.");
       return;
     }
     jumpTo(repo.headSha);
@@ -3018,10 +3018,10 @@ export function RepoWorkspace({
     (name: string) => {
       void copyText(name).then((ok) => {
         if (ok) {
-          showToast(`이름 복사됨: ${name}`, "info");
+          showToast(`Copied ${name}`, "info");
           return;
         }
-        showError("클립보드에 복사하지 못했습니다.");
+        showError("Could not copy to the clipboard.");
       });
     },
     [showToast, showError],
@@ -3089,10 +3089,10 @@ export function RepoWorkspace({
     }
     void copyText(message).then((ok) => {
       if (ok) {
-        showToast("메시지 복사됨", "info");
+        showToast("Copied message", "info");
         return;
       }
-      showError("클립보드에 복사하지 못했습니다.");
+      showError("Could not copy to the clipboard.");
     });
   }, [selectedSha, data.rows, data.stashes, showToast, showError]);
 
@@ -3656,7 +3656,7 @@ export function RepoWorkspace({
               onRemoveSubmodule={removeSubmodule}
             />
             <SplitHandle
-              label="사이드바 폭 조절"
+              label="Resize sidebar"
               getWidth={() => layout.sidebar}
               min={SIDEBAR_MIN}
               max={() => SIDEBAR_MAX}
@@ -3738,7 +3738,7 @@ export function RepoWorkspace({
         </div>
         {(selectedSha !== null || multiActive || sideView !== null) && (
           <SplitHandle
-            label="상세 패널 폭 조절"
+            label="Resize detail panel"
             getWidth={() => layout.detail}
             min={DETAIL_MIN}
             max={detailMax}
@@ -3828,7 +3828,7 @@ export function RepoWorkspace({
         {terminalOpen && (
           <SplitHandle
             axis="y"
-            label="터미널 높이 조절"
+            label="Resize terminal"
             getWidth={() => termHeight}
             min={TERM_MIN}
             max={termMax}

@@ -361,7 +361,7 @@ export function Terminal({ repoPath, visible, onClose, onSession }: TerminalProp
         </button>
       </div>
       {status === "unavailable" ? (
-        <div className="term-unavailable">터미널은 앱에서만 동작합니다.</div>
+        <div className="term-unavailable">The terminal only works in the app.</div>
       ) : null}
       <div
         className={status === "unavailable" ? "term-body hidden" : "term-body"}

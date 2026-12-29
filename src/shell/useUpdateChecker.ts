@@ -74,7 +74,7 @@ async function findUpdate(force: boolean): Promise<Found | "upToDate" | null> {
       installer,
     };
   } catch (error) {
-    console.warn(`업데이트 확인(latest.json) 실패, GitHub API로 다시 확인합니다: ${String(error)}`);
+    console.warn(`Update check (latest.json) failed, falling back to the GitHub API: ${String(error)}`);
   }
   const release = await fetchLatestRelease(force);
   if (release === null) {
@@ -193,8 +193,8 @@ export function useUpdateChecker(autoCheck = true): UpdateChecker {
         const terminals = await termCount();
         if (terminals > 0) {
           const ok = await ask(
-            `열린 터미널 ${terminals}개가 닫힙니다. 업데이트를 설치하고 GitLanes를 다시 켤까요?`,
-            { title: `GitLanes v${target.version}`, kind: "warning", okLabel: "업데이트", cancelLabel: "취소" },
+            `This closes ${terminals === 1 ? "1 open terminal" : `${terminals} open terminals`}. Install the update and restart GitLanes?`,
+            { title: `GitLanes v${target.version}`, kind: "warning", okLabel: "Update", cancelLabel: "Cancel" },
           );
           if (!ok) {
             return;

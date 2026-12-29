@@ -79,7 +79,7 @@ export function FileRow({
 }: FileRowProps) {
   const { dir, base } = splitPath(file.path);
   const submodule = file.submodule === true;
-  const status = untracked === true ? "새 파일(untracked)" : statusLabel(file.status);
+  const status = untracked === true ? "Untracked" : statusLabel(file.status);
   const kind = submodule ? `Submodule ${status.toLowerCase()}` : status;
   const title = file.oldPath === null ? `${kind}: ${file.path}` : `${kind}: ${file.oldPath} → ${file.path}`;
   const hasCheck = checked !== undefined && onToggleCheck !== undefined;

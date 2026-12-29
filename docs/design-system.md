@@ -50,6 +50,8 @@ GitLanes의 색, 폰트, 상태 표현 규칙입니다. 2026-11 Hallmark restyle
 
 라벨, 컬럼 헤더, 섹션 제목은 대문자 변환이나 자간을 쓰지 않습니다. 본문보다 한 단계 작게, weight 500으로 씁니다. 기능 글자는 11px 아래로 내리지 않습니다.
 
+화면 문구(토스트, 툴팁, aria-label, 빈 상태, 확인 창)는 영어로 씁니다. 주석과 문서는 한국어 그대로입니다. `npm run test:ui-copy`가 `src`의 한글 문자열을 막습니다.
+
 예외가 하나 있습니다. ref pill(`.gl-pill`, `.gl-pill-more`)의 크기와 weight는 `src/graph/RefPills.tsx`의 canvas 측정 상수와 같아야 합니다. 한쪽만 바꾸면 "+N" 넘침 판정이 틀어집니다.
 
 ## 모서리 반경
