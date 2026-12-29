@@ -71,6 +71,10 @@ jobs:
       - name: Dismiss timer test
         run: npm run test:dismiss-timer
 
+      # 반경과 z-index는 tokens.css의 토큰만 쓴다. 예외는 테스트 파일의 목록에 있다
+      - name: Style tokens test
+        run: npm run test:style-tokens
+
       - run: cargo fmt --check --manifest-path src-tauri/Cargo.toml
       - run: cargo clippy --all-targets --manifest-path src-tauri/Cargo.toml -- -D warnings
       - run: cargo test --manifest-path src-tauri/Cargo.toml

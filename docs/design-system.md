@@ -7,7 +7,7 @@ GitLanes의 색, 폰트, 상태 표현 규칙입니다. 2026-11 Hallmark restyle
 
 | 무엇 | 어디 |
 |------|------|
-| 토큰 (색, 폰트, 모션, 반경) | `src/tokens.css` |
+| 토큰 (색, 폰트, 모션, 반경, z-index) | `src/tokens.css` |
 | 계약 변수 별칭, 전역 규칙 | `src/theme.css` (CONTRACTS.md의 변수 이름 유지) |
 | 번들 폰트 | `src/assets/fonts/*.woff2` |
 | 폰트 로드 대기 | `src/fonts.ts` `whenFontsReady()` (`src/main.tsx`, `src/shell/devApp.tsx`에서 호출) |
@@ -53,6 +53,41 @@ GitLanes의 색, 폰트, 상태 표현 규칙입니다. 2026-11 Hallmark restyle
 화면 문구(토스트, 툴팁, aria-label, 빈 상태, 확인 창)는 영어로 씁니다. 주석과 문서는 한국어 그대로입니다. `npm run test:ui-copy`가 `src`의 한글 문자열을 막습니다.
 
 예외가 하나 있습니다. ref pill(`.gl-pill`, `.gl-pill-more`)의 크기와 weight는 `src/graph/RefPills.tsx`의 canvas 측정 상수와 같아야 합니다. 한쪽만 바꾸면 "+N" 넘침 판정이 틀어집니다.
+
+## 모서리 반경
+
+| 토큰 | 값 | 쓰는 곳 |
+|------|----|---------|
+| `--radius-card` | 8px | 창과 떠 있는 카드. 다이얼로그, Preferences, 단축키 창, 빠른 전환, 토스트, 드롭 안내 |
+| `--radius-pill` | 6px | 메뉴와 팝오버, 창이나 화면 안에서 목록을 감싸는 틀 |
+| `--radius-chip` | 4px | 버튼, 입력칸, 메뉴 항목, 목록 행, 네모 배지, 안내 상자 |
+| `--radius-round` | 999px | 양 끝이 반원인 것. 개수 배지, 브랜치 ref pill, 업데이트 pill, 스크롤바, 탭 놓을 자리 막대 |
+
+이름과 달리 알약 모양에는 `--radius-pill`이 아니라 `--radius-round`를 씁니다. 버튼은 나란히 놓이는 입력칸과 모서리를 맞추려고 4px입니다. 안쪽 요소의 반경은 바깥보다 크게 하지 않습니다. 반원 모양 배지만 예외입니다.
+
+숫자로 두는 값은 셋입니다.
+
+- `50%`: 가로세로가 같은 원(아바타, 토스트 아이콘, 스피너)
+- `0`: 붙어 있는 버튼의 맞닿는 모서리(`.act-main`, `.act-caret`)
+- `2px`: 검색어 강조(`.gl-mark`, `.sb-mark`, `.qs-item mark`, `.fr-cell mark`). 한 글자만 칠할 때 4px이면 배경이 타원처럼 보입니다
+
+## 겹침 순서 (z-index)
+
+아래로 갈수록 앞에 옵니다.
+
+| 토큰 | 값 | 쓰는 곳 |
+|------|----|---------|
+| `--z-popover` | 50 | ref 목록 팝오버 |
+| `--z-scrim` | 60 | 다이얼로그 딤, 드롭 안내 |
+| `--z-toolbar-menu` | 80 | 툴바 메뉴 |
+| `--z-toast` | 100 | 토스트 |
+| `--z-update-pill` | 150 | 업데이트 pill |
+| `--z-tab-menu` | 180 | 탭 목록 메뉴 |
+| `--z-context-menu` | 200 | 컨텍스트 메뉴, 탭 우클릭 메뉴 |
+
+한 화면 조각 안에서만 앞뒤를 가리는 1~4(고정 헤더, 크기 조절 손잡이, 행 위 버튼)는 숫자로 씁니다. 5 이상은 토큰만 씁니다.
+
+`npm run test:style-tokens`가 토큰 밖의 반경과 z-index 숫자, 정의가 없는 토큰, 쓰이지 않는 토큰을 막습니다. 예외를 더하려면 `tests/style-tokens.test.mts`의 `RADIUS_EXCEPTIONS`와 위 목록을 같이 고칩니다.
 
 ## 레인 색
 
