@@ -13,7 +13,8 @@
     "test:history": "node tests/history-model.test.mts",
     "test:submodule": "node tests/submodule-model.test.mts",
     "test:submodule-add": "node tests/submodule-add.test.mts",
-    "test:pr-link": "node tests/pr-link.test.mts"
+    "test:pr-link": "node tests/pr-link.test.mts",
+    "test:dismiss-timer": "node tests/dismiss-timer.test.mts"
   },
   "dependencies": {
     "@tauri-apps/api": "^2",

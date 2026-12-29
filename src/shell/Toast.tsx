@@ -1,7 +1,8 @@
 // 쓰기 결과 알림. 계약: CONTRACTS.md v0.18 "공용 UI 규약".
-// 성공은 3초 자동 소멸, 실패는 수동 닫기 + stderr 펼치기 + needsAuth면 터미널 핸드오프.
+// 성공은 3초 자동 소멸(마우스나 키보드 포커스가 있으면 멈춤), 실패는 수동 닫기 + stderr 펼치기 + needsAuth면 터미널 핸드오프.
 import { Fragment, useEffect, useRef, useState, type CSSProperties } from "react";
 import { copyText } from "./clipboard";
+import { createDismissTimer, type DismissTimer } from "./dismissTimer";
 import "./actions.css";
 
 /** 성공/정보 토스트의 기본 수명. 실패는 사용자가 닫을 때까지 남는다 */
@@ -9,7 +10,6 @@ const AUTO_DISMISS_MS = 3000;
 
 export type ToastTone = "error" | "info" | "success";
 
-/** info는 진행 중 안내에도 쓰므로 완료로 읽히는 체크를 주지 않는다 */
 const TONE_GLYPH: Record<ToastTone, string> = { error: "!", info: "i", success: "✓" };
 
 export interface ToastProps {
@@ -18,6 +18,8 @@ export interface ToastProps {
   /** error는 붉은 테두리, success는 초록, info는 중립 알림 */
   tone: ToastTone;
   onClose: () => void;
+  /** 아직 끝나지 않은 작업의 안내. 아이콘 자리에 스피너를 그린다 */
+  busy?: boolean;
   /**
    * 자동 소멸까지의 시간. 생략하면 error는 자동으로 사라지지 않고
    * 나머지는 3초 뒤 사라진다. 0을 주면 어떤 톤이든 수동 닫기가 된다
@@ -79,10 +81,25 @@ function resolveDuration(tone: ToastTone, durationMs: number | undefined): numbe
   return tone === "error" ? 0 : AUTO_DISMISS_MS;
 }
 
+function BusyIcon() {
+  return (
+    <svg viewBox="0 0 16 16" width="10" height="10" className="spin" aria-hidden="true">
+      <path
+        d="M14 8a6 6 0 1 1-1.8-4.3"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
 export function Toast({
   message,
   tone,
   onClose,
+  busy,
   durationMs,
   copyable,
   stderr,
@@ -100,13 +117,18 @@ export function Toast({
   // 최신 콜백은 ref로 읽고 타이머는 메시지와 수명이 바뀔 때만 다시 건다
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
+  const timerRef = useRef<DismissTimer | null>(null);
 
   useEffect(() => {
     if (ms <= 0) {
       return;
     }
-    const timer = window.setTimeout(() => onCloseRef.current(), ms);
-    return () => window.clearTimeout(timer);
+    const timer = createDismissTimer(ms, () => onCloseRef.current());
+    timerRef.current = timer;
+    return () => {
+      timer.dispose();
+      timerRef.current = null;
+    };
   }, [message, ms]);
 
   const hasStderr = stderr !== undefined && stderr.trim() !== "";
@@ -120,8 +142,19 @@ export function Toast({
     .join("\n\n");
 
   return (
-    <div className={`toast ${tone}`} role="alert">
-      <span className="toast-icon">{TONE_GLYPH[tone]}</span>
+    <div
+      className={`toast ${tone}`}
+      onMouseEnter={() => timerRef.current?.hold("hover")}
+      onMouseLeave={() => timerRef.current?.release("hover")}
+      onFocus={(e) => {
+        // 마우스로 누른 버튼에 남은 포커스까지 세면 토스트가 닫히지 않는다
+        if (e.target.matches(":focus-visible")) {
+          timerRef.current?.hold("focus");
+        }
+      }}
+      onBlur={() => timerRef.current?.release("focus")}
+    >
+      <span className="toast-icon">{busy === true ? <BusyIcon /> : TONE_GLYPH[tone]}</span>
       <div className="toast-main">
         <div className="toast-title selectable">{message}</div>
         {hint !== null && (
@@ -206,6 +239,31 @@ export interface ToastStackProps {
 }
 
 /**
+ * 스크린 리더 전용 라이브 영역. 내용과 함께 새로 삽입된 polite 영역은 읽히지 않을 수 있어
+ * 토스트가 없어도 남겨 둔다. 보이는 토스트에는 role을 주지 않는다. 주면 같은 문구를 두 번 읽는다.
+ * 성공과 오류가 섞여 쌓이므로 보이는 스택을 두 영역으로 나누지 않고 문구만 따로 싣는다
+ */
+function ToastAnnouncer({ items }: { items: ToastItem[] }) {
+  const lines = (urgent: boolean) =>
+    items
+      .filter((item) => (item.tone === "error") === urgent)
+      .map((item) => (
+        <div key={item.id}>
+          {item.message}
+          {item.deniedAccount !== undefined && item.deniedAccount !== "" && (
+            <> {deniedAccountHint(item.deniedAccount)}</>
+          )}
+        </div>
+      ));
+  return (
+    <div className="toast-announcer">
+      <div aria-live="polite">{lines(false)}</div>
+      <div aria-live="assertive">{lines(true)}</div>
+    </div>
+  );
+}
+
+/**
  * 우하단 스택. 여러 쓰기 작업이 잇달아 실패해도 앞선 메시지가 밀려나지 않게 쌓는다.
  * 최신 항목이 아래에 오도록 배열 순서 그대로 그린다.
  * 스택이 창보다 길면 스크롤되므로, 새 토스트가 오면 끝으로 내려 보이게 한다.
@@ -227,15 +285,17 @@ export function ToastStack({ items, onClose }: ToastStackProps) {
     }
   }, [newestId]);
 
-  if (items.length === 0) {
-    return null;
-  }
   return (
-    <div className="toast-stack" ref={stackRef}>
-      {items.map((item) => {
-        const { id, ...rest } = item;
-        return <Toast key={id} {...rest} onClose={() => onClose(id)} />;
-      })}
-    </div>
+    <>
+      <ToastAnnouncer items={items} />
+      {items.length > 0 && (
+        <div className="toast-stack" ref={stackRef}>
+          {items.map((item) => {
+            const { id, ...rest } = item;
+            return <Toast key={id} {...rest} onClose={() => onClose(id)} />;
+          })}
+        </div>
+      )}
+    </>
   );
 }

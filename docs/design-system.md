@@ -30,6 +30,8 @@ GitLanes의 색, 폰트, 상태 표현 규칙입니다. 2026-11 Hallmark restyle
 
 초록과 빨강, 노랑(`--color-ok`, `--color-bad`, `--color-changed`)은 diff와 파일 상태에만 씁니다.
 
+토스트는 초록과 빨강의 예외입니다. 성공은 `--color-ok`, 실패는 `--color-bad`를 16px 아이콘 바탕과 1px 테두리에 쓰고, 복사가 끝난 Copy 버튼은 `--color-ok`로 바뀝니다. 16px 아이콘이 성공과 실패의 색을 나르기 때문이고, 근거는 `src/theme.css` 위쪽의 `answered F5` 주석입니다. 안내와 진행 중 토스트는 중립색(`--color-rule-2`, `--color-ink`)이고 노랑은 토스트에 쓰지 않습니다.
+
 ### 하지 않는 것
 
 - 앰버 바탕에 밝은 글자를 얹지 않습니다. 앰버 위의 글자는 항상 `--color-accent-ink`입니다

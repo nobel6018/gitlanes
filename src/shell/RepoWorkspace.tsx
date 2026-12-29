@@ -1834,7 +1834,12 @@ export function RepoWorkspace({
       // 끝나면 직접 걷어 낸다(durationMs 0은 자동으로 사라지지 않는다)
       let progressToast: number | null = null;
       const progressTimer = window.setTimeout(() => {
-        pushToast({ message: "Reading the commits to rebase\u2026", tone: "info", durationMs: 0 });
+        pushToast({
+          message: "Reading the commits to rebase\u2026",
+          tone: "info",
+          busy: true,
+          durationMs: 0,
+        });
         progressToast = toastSeq.current;
       }, REBASE_PROGRESS_DELAY_MS);
       let steps: RebaseStep[];
