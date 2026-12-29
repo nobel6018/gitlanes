@@ -1343,7 +1343,7 @@ dependencies = [
 
 [[package]]
 name = "gitlanes"
-version = "0.25.5"
+version = "0.25.6"
 dependencies = [
  "libc",
  "objc2",
