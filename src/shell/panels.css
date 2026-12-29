@@ -21,7 +21,7 @@
 /* 파일 목록 컨테이너. tabIndex=0으로 포커스를 받는다 */
 .file-nav {
   outline: none;
-  border-radius: 3px;
+  border-radius: var(--radius-chip);
 }
 
 .file-nav:focus-visible {
@@ -61,7 +61,7 @@
 .ov-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 60;
+  z-index: var(--z-scrim);
   display: flex;
   background: var(--color-scrim);
 }
@@ -80,7 +80,7 @@
   flex-direction: column;
   background: var(--bg-panel);
   border: 1px solid var(--border-1);
-  border-radius: 6px;
+  border-radius: var(--radius-card);
   box-shadow: var(--shadow-pop);
   overflow: hidden;
 }
@@ -107,7 +107,7 @@
   flex: 0 0 auto;
   width: 22px;
   height: 22px;
-  border-radius: 3px;
+  border-radius: var(--radius-chip);
   color: var(--fg-2);
   font-size: 15px;
   line-height: 22px;
@@ -177,7 +177,7 @@ kbd.sc-key {
   padding: 0 4px;
   border: 1px solid var(--border-1);
   border-bottom-width: 2px;
-  border-radius: 3px;
+  border-radius: var(--radius-chip);
   background: var(--bg-toolbar);
   color: var(--fg-1);
   font-family: var(--font-ui);
@@ -212,7 +212,7 @@ kbd.sc-key.wide {
   flex-direction: column;
   background: var(--bg-panel);
   border: 1px solid var(--border-1);
-  border-radius: 6px;
+  border-radius: var(--radius-card);
   box-shadow: var(--shadow-pop);
   overflow: hidden;
 }
@@ -249,7 +249,7 @@ kbd.sc-key.wide {
   width: 100%;
   height: 26px;
   padding: 0 6px;
-  border-radius: 3px;
+  border-radius: var(--radius-chip);
   text-align: left;
   font-size: 12.5px;
   line-height: 26px;
@@ -429,7 +429,7 @@ kbd.sc-key.wide {
   height: 22px;
   padding: 0 12px;
   border: 1px solid var(--border-1);
-  border-radius: 11px;
+  border-radius: var(--radius-round);
   color: var(--link);
   font-size: 11.5px;
 }
@@ -523,7 +523,7 @@ kbd.sc-key.wide {
   justify-content: center;
   width: 15px;
   height: 15px;
-  border-radius: 3px;
+  border-radius: var(--radius-chip);
   font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 700;
@@ -670,7 +670,7 @@ kbd.sc-key.wide {
   flex: 0 0 auto;
   width: 20px;
   height: 20px;
-  border-radius: 3px;
+  border-radius: var(--radius-chip);
   color: var(--fg-2);
   font-size: 15px;
   line-height: 20px;
@@ -730,7 +730,7 @@ kbd.sc-key.wide {
 .dp-icon-btn {
   width: 18px;
   height: 18px;
-  border-radius: 3px;
+  border-radius: var(--radius-chip);
   color: var(--fg-2);
   font-size: 11px;
   line-height: 18px;
@@ -762,7 +762,7 @@ kbd.sc-key.wide {
   height: 18px;
   padding: 0 7px;
   border: 1px solid var(--border-1);
-  border-radius: 4px;
+  border-radius: var(--radius-chip);
   color: var(--fg-2);
   font-size: 11px;
   font-weight: 600;
@@ -1049,7 +1049,7 @@ kbd.sc-key.wide {
   min-width: 16px;
   height: 14px;
   padding: 0 4px;
-  border-radius: 7px;
+  border-radius: var(--radius-round);
   background: var(--bg-window);
   border: 1px solid var(--border-1);
   color: var(--fg-2);
@@ -1085,7 +1085,7 @@ kbd.sc-key.wide {
 
 .wip-skel-line {
   height: 10px;
-  border-radius: 3px;
+  border-radius: var(--radius-chip);
   background: var(--border-1);
   opacity: 0.5;
   animation: wip-pulse 1.2s ease-in-out infinite;
@@ -1125,7 +1125,7 @@ kbd.sc-key.wide {
   padding: 0 6px;
   height: 15px;
   border: 1px solid var(--border-1);
-  border-radius: 8px;
+  border-radius: var(--radius-round);
   background: var(--bg-panel);
   color: var(--fg-2);
   font-size: 11px;
@@ -1150,7 +1150,7 @@ kbd.sc-key.wide {
   padding: 14px 16px 12px;
   background: var(--bg-panel);
   border: 1px solid var(--border-1);
-  border-radius: 8px;
+  border-radius: var(--radius-card);
   box-shadow: var(--shadow-pop);
 }
 
@@ -1182,7 +1182,7 @@ kbd.sc-key.wide {
   height: 28px;
   padding: 0 8px;
   border: 1px solid var(--color-field-edge);
-  border-radius: 4px;
+  border-radius: var(--radius-chip);
   background: var(--bg-content);
   color: var(--fg-1);
   font-family: var(--font-ui);
@@ -1222,7 +1222,7 @@ kbd.sc-key.wide {
   height: 26px;
   padding: 0 12px;
   border: 1px solid var(--border-1);
-  border-radius: 4px;
+  border-radius: var(--radius-chip);
   color: var(--fg-1);
   font-size: 12px;
   font-weight: 600;
@@ -1285,7 +1285,7 @@ kbd.sc-key.wide {
   align-items: center;
   gap: 10px;
   text-align: left;
-  border-radius: 3px;
+  border-radius: var(--radius-chip);
   padding: 2px 4px;
 }
 
@@ -1313,7 +1313,7 @@ kbd.sc-key.wide {
   max-width: 220px;
   padding: 0 6px;
   border: 1px solid var(--border-1);
-  border-radius: 9px;
+  border-radius: var(--radius-round);
   background: var(--bg-panel);
   color: var(--fg-2);
   font-family: var(--font-ui);
@@ -1335,7 +1335,7 @@ kbd.sc-key.wide {
   flex: 0 0 auto;
   width: 20px;
   height: 20px;
-  border-radius: 3px;
+  border-radius: var(--radius-chip);
   color: var(--fg-2);
   font-size: 15px;
   line-height: 20px;
@@ -1363,7 +1363,7 @@ kbd.sc-key.wide {
   flex-direction: column;
   background: var(--bg-panel);
   border: 1px solid var(--border-1);
-  border-radius: 8px;
+  border-radius: var(--radius-card);
   box-shadow: var(--shadow-pop);
   overflow: hidden;
 }
@@ -1390,7 +1390,7 @@ kbd.sc-key.wide {
   flex: 0 0 auto;
   width: 22px;
   height: 22px;
-  border-radius: 3px;
+  border-radius: var(--radius-chip);
   color: var(--fg-2);
   font-size: 15px;
   line-height: 22px;
@@ -1425,7 +1425,7 @@ kbd.sc-key.wide {
   gap: 8px;
   height: 26px;
   padding: 0 8px;
-  border-radius: 4px;
+  border-radius: var(--radius-chip);
   text-align: left;
   font-size: 12.5px;
   color: var(--fg-1);
@@ -1521,7 +1521,7 @@ kbd.sc-key.wide {
   height: 22px;
   padding: 0 10px;
   border: 1px solid var(--border-1);
-  border-radius: 4px;
+  border-radius: var(--radius-chip);
   color: var(--fg-1);
   font-size: 11.5px;
   font-weight: 600;

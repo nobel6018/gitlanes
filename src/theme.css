@@ -142,7 +142,7 @@ a {
   background: var(--color-rule);
   border: 2px solid transparent;
   background-clip: padding-box;
-  border-radius: 5px;
+  border-radius: var(--radius-round);
 }
 
 ::-webkit-scrollbar-thumb:hover {

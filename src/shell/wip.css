@@ -54,7 +54,7 @@
   width: 20px;
   height: 20px;
   border: 1px solid var(--border-1);
-  border-radius: 3px;
+  border-radius: var(--radius-chip);
   background: var(--bg-panel);
   color: var(--fg-2);
   font-size: 12px;
@@ -108,7 +108,7 @@
   height: 18px;
   padding: 0 7px;
   border: 1px solid var(--border-1);
-  border-radius: 4px;
+  border-radius: var(--radius-chip);
   color: var(--fg-2);
   font-size: 11px;
   font-weight: 600;
@@ -166,7 +166,7 @@
   width: 100%;
   padding: 6px 8px;
   border: 1px solid var(--color-field-edge);
-  border-radius: 4px;
+  border-radius: var(--radius-chip);
   background-color: var(--bg-content);
   /* 본문 72자 눈금선. 폭은 컴포넌트가 background-size로 준다 (72ch) */
   background-image: linear-gradient(
@@ -201,7 +201,7 @@
   top: 4px;
   right: 6px;
   padding: 0 3px;
-  border-radius: 3px;
+  border-radius: var(--radius-chip);
   background: var(--bg-content);
   color: var(--modified);
   font-family: var(--font-mono);
@@ -255,7 +255,7 @@
   gap: 6px;
   height: 26px;
   padding: 0 12px;
-  border-radius: 4px;
+  border-radius: var(--radius-chip);
   background: var(--color-accent);
   color: var(--color-accent-ink);
   font-size: 12px;
@@ -306,7 +306,7 @@
   height: 15px;
   padding: 0 6px;
   border: 1px solid var(--border-1);
-  border-radius: 3px;
+  border-radius: var(--radius-chip);
   background: var(--bg-panel);
   color: var(--fg-2);
   font-family: var(--font-ui);

@@ -171,7 +171,7 @@
   margin: 8px 12px 0;
   padding: 6px 9px;
   border: 1px solid var(--modified);
-  border-radius: 4px;
+  border-radius: var(--radius-chip);
   color: var(--modified);
   font-size: 12px;
 }

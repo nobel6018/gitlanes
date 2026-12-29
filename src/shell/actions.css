@@ -31,7 +31,7 @@
   height: 26px;
   padding: 0 8px;
   border: 1px solid var(--border-1);
-  border-radius: 4px 0 0 4px;
+  border-radius: var(--radius-chip) 0 0 var(--radius-chip);
   border-right-width: 0;
   color: var(--fg-1);
   background: transparent;
@@ -41,7 +41,7 @@
 
 /* 드롭다운이 없는 단독 버튼은 양쪽 모서리를 다 둥글게 */
 .act-main.solo {
-  border-radius: 4px;
+  border-radius: var(--radius-chip);
   border-right-width: 1px;
 }
 
@@ -53,7 +53,7 @@
   height: 26px;
   padding: 0;
   border: 1px solid var(--border-1);
-  border-radius: 0 4px 4px 0;
+  border-radius: 0 var(--radius-chip) var(--radius-chip) 0;
   color: var(--fg-2);
   background: transparent;
   font-size: 9px;
@@ -102,7 +102,7 @@
   align-items: center;
   height: 15px;
   padding: 0 4px;
-  border-radius: 7px;
+  border-radius: var(--radius-round);
   background: var(--color-rule-2);
   color: var(--color-ink);
   font-size: 11px;
@@ -129,12 +129,12 @@
   position: absolute;
   top: 29px;
   right: 0;
-  z-index: 80;
+  z-index: var(--z-toolbar-menu);
   min-width: 240px;
   padding: 4px;
   background: var(--bg-panel);
   border: 1px solid var(--border-1);
-  border-radius: 6px;
+  border-radius: var(--radius-pill);
   box-shadow: var(--shadow-pop);
 }
 
@@ -143,7 +143,7 @@
   width: 100%;
   padding: 5px 8px;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-chip);
   background: transparent;
   color: var(--fg-1);
   text-align: left;
@@ -216,7 +216,7 @@
   width: 20px;
   height: 20px;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-chip);
   background: transparent;
   color: var(--fg-2);
   font-size: 15px;
@@ -249,7 +249,7 @@
   height: 28px;
   padding: 0 6px;
   border: 1px solid var(--color-field-edge);
-  border-radius: 4px;
+  border-radius: var(--radius-chip);
   background: var(--bg-content);
   color: var(--fg-1);
   font-family: var(--font-ui);
@@ -260,7 +260,7 @@
   min-height: 72px;
   padding: 6px 8px;
   border: 1px solid var(--color-field-edge);
-  border-radius: 4px;
+  border-radius: var(--radius-chip);
   background: var(--bg-content);
   color: var(--fg-1);
   font-family: var(--font-ui);
@@ -345,7 +345,7 @@
   gap: 7px;
   padding: 6px 7px;
   border: 1px solid transparent;
-  border-radius: 5px;
+  border-radius: var(--radius-chip);
   cursor: pointer;
 }
 
@@ -398,7 +398,7 @@
   margin-top: 8px;
   padding: 1px 7px;
   border: 1px solid var(--border-1);
-  border-radius: 9px;
+  border-radius: var(--radius-round);
   color: var(--fg-1);
   font-size: 11.5px;
   font-weight: 600;
@@ -409,7 +409,7 @@
   gap: 6px;
   margin-top: 10px;
   padding: 7px 9px;
-  border-radius: 5px;
+  border-radius: var(--radius-chip);
   background: var(--bg-content);
   color: var(--fg-2);
   font-size: 11.5px;
@@ -457,7 +457,7 @@
 
 .cfp-progress {
   padding: 1px 7px;
-  border-radius: 9px;
+  border-radius: var(--radius-round);
   background: var(--bg-content);
   color: var(--fg-1);
   font-family: var(--font-mono);
@@ -486,7 +486,7 @@
   height: 24px;
   padding: 0 9px;
   border: 1px solid var(--border-1);
-  border-radius: 4px;
+  border-radius: var(--radius-chip);
   background: transparent;
   color: var(--fg-1);
   font-size: 11.5px;
@@ -588,7 +588,7 @@
   height: 21px;
   padding: 0 7px;
   border: 1px solid var(--border-1);
-  border-radius: 3px;
+  border-radius: var(--radius-chip);
   background: transparent;
   color: var(--fg-2);
   font-size: 11px;
@@ -630,7 +630,7 @@
   padding: 14px 16px 12px;
   background: var(--bg-panel);
   border: 1px solid var(--border-1);
-  border-radius: 8px;
+  border-radius: var(--radius-card);
   box-shadow: var(--shadow-pop);
 }
 
@@ -639,7 +639,7 @@
   overflow-y: auto;
   margin-top: 8px;
   border: 1px solid var(--border-1);
-  border-radius: 6px;
+  border-radius: var(--radius-pill);
   background: var(--bg-content);
 }
 
@@ -703,7 +703,7 @@
   height: 22px;
   padding: 0 4px;
   border: 1px solid var(--border-1);
-  border-radius: 3px;
+  border-radius: var(--radius-chip);
   background: var(--bg-panel);
   color: var(--fg-1);
   font-family: var(--font-ui);
@@ -736,7 +736,7 @@
   min-height: 56px;
   padding: 6px 8px;
   border: 1px solid var(--color-field-edge);
-  border-radius: 4px;
+  border-radius: var(--radius-chip);
   background: var(--bg-panel);
   color: var(--fg-1);
   font-family: var(--font-mono);
@@ -784,7 +784,7 @@
   position: fixed;
   right: 0;
   bottom: 22px;
-  z-index: 100;
+  z-index: var(--z-toast);
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -867,7 +867,7 @@
   padding: 6px 7px;
   max-height: 34vh;
   overflow: auto;
-  border-radius: 4px;
+  border-radius: var(--radius-chip);
   background: var(--bg-content);
   color: var(--fg-1);
   font-family: var(--font-mono);
@@ -894,7 +894,7 @@
 .toast-run {
   padding: 3px 8px;
   border: 1px solid var(--border-1);
-  border-radius: 3px;
+  border-radius: var(--radius-chip);
   background: transparent;
   color: var(--fg-1);
   font-size: 11px;

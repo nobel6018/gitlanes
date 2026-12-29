@@ -29,7 +29,8 @@
   --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px; --space-4xl: 144px;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in: cubic-bezier(0.7, 0, 0.84, 0); --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 420ms;
-  --z-base: 1; --z-raised: 10; --z-dropdown: 100; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500; --z-tooltip: 600;
+  /* 화면에 뜨는 것의 앞뒤 순서. 뒤에서 앞으로 */
+  --z-popover: 50; --z-scrim: 60; --z-toolbar-menu: 80; --z-toast: 100; --z-update-pill: 150; --z-tab-menu: 180; --z-context-menu: 200;
 
   /* ground, three steps; ink, three steps; rules */
   --color-paper: oklch(17% 0.008 250);
@@ -99,5 +100,5 @@
   --tracking-display: -0.01em;
 
   /* shape */
-  --radius-card: 8px; --radius-pill: 6px; --radius-chip: 4px; --rule-hair: 1px;
+  --radius-card: 8px; --radius-pill: 6px; --radius-chip: 4px; --radius-round: 999px; --rule-hair: 1px;
 }

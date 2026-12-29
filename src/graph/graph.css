@@ -198,7 +198,7 @@
   position: absolute;
   inset: 1px 2px;
   border: 1px dashed var(--border-1);
-  border-radius: 4px;
+  border-radius: var(--radius-chip);
   pointer-events: none;
 }
 
@@ -228,7 +228,7 @@
 .gl-wip-badge {
   flex: none;
   padding: 0 6px;
-  border-radius: 8px;
+  border-radius: var(--radius-round);
   font-size: 11px;
   font-style: normal;
   line-height: 16px;
@@ -421,7 +421,7 @@
   height: 18px;
   padding: 0 5px;
   border: 1px solid var(--border-1);
-  border-radius: 9px;
+  border-radius: var(--radius-round);
   background: var(--bg-panel);
   color: var(--fg-1);
   font-size: 11px;
@@ -439,7 +439,7 @@
 
 .gl-pill-tag {
   /* 각진 스타일로 브랜치와 구분한다 */
-  border-radius: 2px;
+  border-radius: var(--radius-chip);
   border-color: var(--modified);
   color: var(--modified);
 }
@@ -475,7 +475,7 @@
 /* "+N" 배지를 눌러 펼치는 ref 목록 팝오버. position: fixed라 셀 overflow에 안 잘린다 */
 .gl-refs-popover {
   position: fixed;
-  z-index: 50;
+  z-index: var(--z-popover);
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -486,7 +486,7 @@
   overflow-y: auto;
   background: var(--bg-panel);
   border: 1px solid var(--border-1);
-  border-radius: 6px;
+  border-radius: var(--radius-pill);
   box-shadow: var(--shadow-pop);
 }
 
