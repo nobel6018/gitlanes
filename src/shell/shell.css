@@ -925,6 +925,11 @@
   color: var(--color-ink);
 }
 
+.toast-icon .spin {
+  display: block;
+  margin: 3px;
+}
+
 /* ---------- 탭 바 ---------- */
 
 .tabbar {

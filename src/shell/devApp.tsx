@@ -2496,7 +2496,7 @@ mockIPC(async (cmd, payload) => {
     }
 
     // 내장 터미널(v0.16). 하네스에는 PTY가 없어 세션 id만 흉내낸다.
-    // Terminal 컴포넌트는 term:data 이벤트가 오지 않으면 "앱에서만 동작"을 표시한다
+    // Terminal 컴포넌트는 term:data 이벤트가 오지 않으면 "The terminal only works in the app."을 표시한다
     case "term_open":
       console.log("[mock] term_open:", readArg(payload, "path"));
       return "mock";

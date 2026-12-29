@@ -68,6 +68,9 @@ jobs:
       - name: UI copy test
         run: npm run test:ui-copy
 
+      - name: Dismiss timer test
+        run: npm run test:dismiss-timer
+
       - run: cargo fmt --check --manifest-path src-tauri/Cargo.toml
       - run: cargo clippy --all-targets --manifest-path src-tauri/Cargo.toml -- -D warnings
       - run: cargo test --manifest-path src-tauri/Cargo.toml
