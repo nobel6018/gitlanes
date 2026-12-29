@@ -734,7 +734,7 @@ export function Toolbar({
         <button
           className="update-badge"
           onClick={onShowUpdate}
-          title={`새 버전 ${updateTag}가 있습니다. 업데이트 배너 열기`}
+          title={`${updateTag} is available. Show the update banner`}
         >
           {updateTag} ↑
         </button>

@@ -56,7 +56,7 @@ export function DiffView({ text }: DiffViewProps) {
   const lines = useMemo(() => parseDiff(text), [text]);
 
   if (lines.length === 0) {
-    return <div className="panel-empty">변경 내용이 없습니다 (바이너리이거나 빈 diff).</div>;
+    return <div className="panel-empty">No textual changes (binary file or empty diff).</div>;
   }
 
   if (lines.length > VIRTUALIZE_THRESHOLD) {

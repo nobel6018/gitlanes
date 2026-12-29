@@ -85,7 +85,7 @@ export function Preferences({ open, onClose, values, onChange }: PreferencesProp
           onToggle={(next) => onChange({ autoUpdateCheck: next })}
         />
         <p className="pf-hint">
-          Restore repositories on launch - 마지막에 열려 있던 탭은 항상 복원됩니다.
+          Tabs open when you quit are always restored on launch.
         </p>
         <h3 className="pf-section">Auto-fetch</h3>
         <div className="pf-radios" role="radiogroup" aria-label="Auto-fetch interval">
@@ -128,7 +128,7 @@ export function Preferences({ open, onClose, values, onChange }: PreferencesProp
             Reset
           </button>
         </div>
-        <p className="pf-hint">⌘= / ⌘- / ⌘0 으로도 조절됩니다.</p>
+        <p className="pf-hint">You can also use ⌘= / ⌘- / ⌘0.</p>
       </>
     );
   } else if (tab === "graph") {
@@ -161,14 +161,14 @@ export function Preferences({ open, onClose, values, onChange }: PreferencesProp
           checked={values.hoverHighlight}
           onToggle={(next) => onChange({ hoverHighlight: next })}
         />
-        <p className="pf-hint">선택된 커밋이 없을 때 마우스 올린 커밋의 계보를 강조합니다.</p>
+        <p className="pf-hint">Applies when no commit is selected.</p>
       </>
     );
   } else {
     panel = (
       <>
         <h3 className="pf-section">Shell</h3>
-        <p className="pf-hint">추가 예정 (셸, 폰트 크기).</p>
+        <p className="pf-hint">Shell and font size settings are coming later.</p>
       </>
     );
   }

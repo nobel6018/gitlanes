@@ -64,6 +64,10 @@ jobs:
       - name: PR link test
         run: npm run test:pr-link
 
+      # 화면 문구는 영어로 쓴다. src에 한글 문자열이 섞이면 실패한다
+      - name: UI copy test
+        run: npm run test:ui-copy
+
       - run: cargo fmt --check --manifest-path src-tauri/Cargo.toml
       - run: cargo clippy --all-targets --manifest-path src-tauri/Cargo.toml -- -D warnings
       - run: cargo test --manifest-path src-tauri/Cargo.toml

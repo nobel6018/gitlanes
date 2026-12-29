@@ -82,7 +82,7 @@ export function SplitHandle({
       role="separator"
       aria-orientation={axis === "y" ? "horizontal" : "vertical"}
       aria-label={label}
-      title={`${label} (더블클릭: 기본값)`}
+      title={`${label} (double-click to reset)`}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={endDrag}

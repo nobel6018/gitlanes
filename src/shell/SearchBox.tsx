@@ -105,7 +105,7 @@ export function SearchBox({
           ) : (
             <span className="search-count">
               {matchCount === 0 ? "0/0" : `${matchPosition}/${matchCount}`}
-              {exhausted && matchCount > 0 ? " (전체)" : ""}
+              {exhausted && matchCount > 0 ? " (all)" : ""}
             </span>
           )}
           <button className="search-nav" onClick={onPrev} title={withKbd("Previous match", "Shift+Enter")} aria-label="Previous match">

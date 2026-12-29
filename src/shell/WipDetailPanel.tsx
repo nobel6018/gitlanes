@@ -478,7 +478,7 @@ export function WipDetailPanel({
                 <span className="wip-skel-line w45" />
               </div>
             ) : (
-              <div className="panel-empty small">워킹 트리 정보를 불러오지 못했습니다.</div>
+              <div className="panel-empty small">Could not load working tree changes.</div>
             )}
           </section>
         </div>

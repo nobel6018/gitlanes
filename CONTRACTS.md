@@ -46,7 +46,7 @@ get_repo_state(path: string) -> RepoState
     // refs 지문 + wip 요약만 계산하는 경량 폴링용 (log 파싱 없음)
 ```
 
-- 검색 흐름(ui-shell): 로컬 rows 매치는 기존대로 즉시. Enter로 마지막 로컬 매치를 넘어가는데 hasMore면 `search_commits` 호출 → 다음 매치의 index를 받아 limit을 index+1 이상으로 append 확장 후 점프. 전체에도 없으면 카운터를 "N/N (전체)"로 표시
+- 검색 흐름(ui-shell): 로컬 rows 매치는 기존대로 즉시. Enter로 마지막 로컬 매치를 넘어가는데 hasMore면 `search_commits` 호출 → 다음 매치의 index를 받아 limit을 index+1 이상으로 append 확장 후 점프. 전체에도 없으면 카운터를 "N/N (all)"로 표시
 - 자동 새로고침(ui-shell): 창이 포커스/가시 상태일 때만 5초마다 `get_repo_state` 폴링. graphToken 또는 wip이 보관값과 다르면 load_graph(skip=0, 현재 깊이 유지) + list_refs 재로드. 로딩 중에는 폴링 스킵
 - 컬럼 리사이즈(ui-graph): 헤더 경계 드래그로 BRANCH/AUTHOR/SHA/DATE 폭 조절(MESSAGE는 flex 유지), 최소 폭 60px, localStorage `gitlanes.columns`에 저장, 더블클릭으로 기본값 복원
 - 색 배정(rust-core): 새 레인에 색을 줄 때 좌우 인접 활성 레인의 색과 겹치지 않는 후보를 우선 선택 (풀이 바닥나면 기존 규칙대로). Edge.color/CommitRow.color 의미는 불변
@@ -506,8 +506,8 @@ export function Preferences(props: PreferencesProps): JSX.Element | null;
 - 중앙 모달(`.ov-backdrop` 필수), 좌측 세로 탭(General / Appearance / Graph / Terminal), 우측 해당 설정. 탭은 아이콘+라벨. Esc/바깥클릭/× 닫힘(오버레이 규약)
 - General: "Restore repositories on launch"(정보성 표시 또는 체크), "Check for updates on launch"(체크박스 → autoUpdateCheck)
 - Appearance: Zoom 슬라이더(0.8~1.6, 0.05 단계) + 현재 % 표시 + Reset(1.0) 버튼
-- Graph: "Show tags"(체크), "Date format" 라디오(Absolute/Relative), "Highlight ancestors/descendants on hover"(체크, 설명 한 줄 "선택된 커밋이 없을 때 마우스 올린 커밋의 계보를 강조")
-- Terminal: 지금은 "설정 예정" placeholder 한 줄(향후 셸/폰트). 빈 탭이라도 구조는 만들어 둠
+- Graph: "Show tags"(체크), "Date format" 라디오(Absolute/Relative), "Highlight ancestors/descendants on hover"(체크, 설명 한 줄 "Applies when no commit is selected.")
+- Terminal: 지금은 "Shell and font size settings are coming later." placeholder 한 줄(향후 셸/폰트). 빈 탭이라도 구조는 만들어 둠
 - 각 컨트롤 변경 시 onChange 즉시 호출(적용은 실시간). 저장 버튼 없음(즉시 반영형)
 
 ### ui-shell

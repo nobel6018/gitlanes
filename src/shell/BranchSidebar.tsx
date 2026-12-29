@@ -662,7 +662,7 @@ export function BranchSidebar({
       <div className="sidebar-scroll">
         {refs.length === 0 && (
           <div className="panel-empty small sidebar-empty">
-            {loading ? "Loading refs…" : "표시할 브랜치가 없습니다."}
+            {loading ? "Loading refs…" : "No branches"}
           </div>
         )}
 

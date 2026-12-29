@@ -304,7 +304,7 @@ export function CommitBox({ repoPath, stagedCount, actions, onRequestLastMessage
           style={{ backgroundSize: `${BODY_GUIDE}ch 100%` }}
         />
         {over > 0 && (
-          <span className="cb-over" title={`subject 권장 ${SUBJECT_LIMIT}자`}>
+          <span className="cb-over" title={`Keep the subject within ${SUBJECT_LIMIT} characters`}>
             {subject.length}/{SUBJECT_LIMIT}
           </span>
         )}

@@ -570,7 +570,7 @@ export function DiffPanel({
               className="dp-hunk-btn danger"
               disabled={busyNow}
               onClick={() => sendPatch(backward(), false, true, "1 hunk")}
-              title="워킹 트리에서 이 hunk를 되돌린다"
+              title="Discard this hunk from the working tree"
             >
               Discard hunk
             </button>
@@ -992,7 +992,7 @@ export function DiffPanel({
             <button
               className="dp-icon-btn"
               onClick={() => setPicked(new Set<string>())}
-              title="선택 해제"
+              title="Clear line selection"
               aria-label="Clear line selection"
             >
               ×
