@@ -765,6 +765,19 @@
 
 /* ---------- 토스트 스택 (우하단) ---------- */
 
+/* 스크린 리더 전용. display: none이면 읽히지 않는다 */
+.toast-announcer {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
 /* 창보다 길어지면 스택이 스크롤된다. 스크롤 상자는 그림자를 자르므로 여백을 padding으로 둔다.
    bottom 22px은 상태 표시줄 높이다 */
 .toast-stack {
@@ -818,7 +831,11 @@
 }
 
 .toast-title {
+  max-height: 34vh;
+  overflow-y: auto;
   font-weight: 600;
+  /* git 오류는 여러 줄로 온다. 줄바꿈과 들여쓰기를 살린다 */
+  white-space: pre-wrap;
   word-break: break-word;
 }
 
