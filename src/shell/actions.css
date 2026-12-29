@@ -792,9 +792,10 @@
   animation: gl-toast-rise var(--dur-micro) ease-out;
 }
 
+/* 시작값은 .toast-stack의 아래 padding(8px)을 넘기지 않는다. 넘기면 등장 중에 스크롤바가 생겨 토스트가 밀린다 */
 @keyframes gl-toast-rise {
   from {
-    transform: translateY(10px);
+    transform: translateY(8px);
     opacity: 0;
   }
   to {
